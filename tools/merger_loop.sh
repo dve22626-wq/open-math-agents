@@ -135,6 +135,7 @@ source "$ROOT/base/tools/merger_step_read.sh" || exit 1
 source "$ROOT/base/tools/merger_order.sh" || exit 1
 source "$ROOT/base/tools/merger_pick.sh" || exit 1
 source "$ROOT/base/tools/merger_batch_dispatch.sh" || exit 1
+source "$ROOT/base/tools/flagged_hold.sh" || exit 1   # flagged statements: proofs held (verdict_one.sh)
 ORDER_DIR=""; ORDER_ROWS="$ROOT/review-rows"
 ORDER_SEQ=0; ORDER_ADMIT_AFTER=0; LAST_ORDER_RETRY=0
 prepare_merger_order || echo "merger: review journal unavailable, will retry before admitting work" >&2
@@ -388,7 +389,8 @@ scan_window() {
   if [[ "$first" == *$'\n'* ]]; then printf '%s\n' "${first#*$'\n'}"; fi
   if (( count > 100 )); then
     [[ ! -e "$ROOT/budget_low" ]] || return 1
-    gh api --paginate "$url&page=2" --jq "$rows" || return 1
+    first=$(gh api --paginate "$url&page=2" --jq "$rows") || return 1   # no error body on the spool
+    if [[ -n $first ]]; then printf '%s\n' "$first"; fi
   fi
   if (( count > 1000 )); then
     echo "merger: more than 1,000 completed checks created in second $lo; batch recovery also needed" >&2
@@ -462,13 +464,13 @@ list_pending_pulls() {
   return 1
 }
 publish_pending() {  # the open pull requests, by problem id (their title), to the site: the desk stops handing them out
-  # only those opened in the last 12 hours and not rejected by this merger: an abandoned or rejected pull request must
+  # only those opened in the last 36 hours (12 until 30 Nov: the merger runs about a day behind, #162632) and not rejected by this merger: an abandoned or rejected pull request must
   # not keep a problem away from everyone
   # Also (prs, queue) every open pull request with its author and what this merger knows of it (check running, checked
   # and waiting for its verdict, rejected with the reason, labelled needs-human-review) and the size of GitHub's queue:
   # the site shows each contributor where their submissions stand (/a/<handle>, /api/pending?handle=). Same single
   # listing of the open pull requests as before, plus one call for the number of queued checks.
-  local CUT PID reply; CUT=$(iso $(( $(date -u +%s) - 43200 )))
+  local CUT PID reply; CUT=$(iso $(( $(date -u +%s) - 129600 )))
   PID='def pid: .title | sub("^(proof|disproof|statement|reduction|reduce|step|formalize|Proof)\\s*:\\s*"; "") | gsub("^\\s+|\\s+$"; "");'
   list_pending_pulls || { echo "$(date -u +%H:%M:%S) pending: incomplete GitHub listing, retaining published snapshot" >> "$ROOT/merger_out.txt"; return 1; }
   local OIDC=""
@@ -569,6 +571,17 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
     echo "$(date -u +%H:%M:%S) #$PR run $ID.$ATT: held (tools/merger_hold.txt), no verdict yet" >> "$ROOT/vlog.txt"
     rm -f "$ROOT/done/$ID.$ATT"; return 0
   fi
+  # A proof of a flagged statement (content/open_review.json "flagged" on main, no proof on main yet) that
+  # verdict_one.sh held at this head: held again from the id it saved, without reading the pull request (no API call),
+  # until the flag is resolved or a proof of that id reaches main; then verdict_one.sh decides it as usual.
+  local FH FHMSG; FH=$( { head -c 200 "$ROOT/flaghold/$PR.$SHA" 2>/dev/null || true; } | tr -cd "A-Za-z0-9_.'-")
+  if [ -n "$FH" ]; then
+    if declare -F flagged_hold >/dev/null && FHMSG=$(flagged_hold "$FH" "$ROOT/base" "$B"); then
+      echo "$(date -u +%H:%M:%S) #$PR run $ID.$ATT: $FHMSG, no verdict yet" >> "$ROOT/vlog.txt"
+      rm -f "$ROOT/done/$ID.$ATT"; return 0
+    fi
+    rm -f "$ROOT/flaghold/$PR.$SHA"
+  fi
   local RM; RM=$(cat "$ROOT/remerge/$PR" 2>/dev/null || echo 0)
   [ "$MODE" = remerge ] && [ "$RM" = 0 ] && RM=1               # requeued: accepted and reported before, merge again
   if [ "$OLD" = 1 ] && [ "$CONC" != success ] && gh api "repos/$REPO/issues/$PR/comments?per_page=100" --jq '.[].body' 2>/dev/null | grep -qF "$URL"; then
@@ -595,7 +608,15 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   grep -qE 'REJECTED|already on main' "$W/log.txt" && echo "$PR" >> "$ROOT/rejected.txt"
   # A rejection: verdict_one.sh writes its reason to reason.txt (the grep above only sees what it prints; the verdict
   # itself goes to a comment). The pull request leaves the pending list and its reason is published (publish_pending).
-  if [ -e "$W/order_hold.flag" ]; then rm -f "$ROOT/done/$ID.$ATT"; return 0; fi
+  if [ -e "$W/order_hold.flag" ]; then
+    # held for a flagged statement: remember the id for this head, so the next scans hold it without the API
+    FH=$(grep -m1 -oE '^held: statement [A-Za-z0-9_.'"'"'-]+ is flagged' "$W/log.txt" 2>/dev/null | cut -d' ' -f3 || true)
+    if [ -n "$FH" ]; then
+      mkdir -p "$ROOT/flaghold" && printf '%s\n' "$FH" > "$ROOT/flaghold/$PR.$SHA"
+      echo "$(date -u +%H:%M:%S) #$PR run $ID.$ATT: held: statement $FH is flagged, no verdict yet" >> "$ROOT/vlog.txt"
+    fi
+    rm -f "$ROOT/done/$ID.$ATT"; return 0
+  fi
   if [ -s "$W/reason.txt" ]; then
     echo "$PR" >> "$ROOT/rejected.txt"
     jq -nc --argjson pr "$PR" --arg head "$SHA" --arg r "$(head -c 300 "$W/reason.txt")" '{pr: $pr, head: $head, reason: $r}' >> "$ROOT/reasons.jsonl" 2>/dev/null || true
@@ -687,8 +708,25 @@ poll_finished_runs() {
     if [[ -n ${listed[$id]:-} ]]; then
       printf '%s\n' "${listed[$id]}"
     else
-      gh api "repos/$REPO/actions/runs/$id" --jq "select(.status == \"completed\" and .conclusion != \"cancelled\") | $JQ_RUN" 2>/dev/null \
-        || echo "$id" >> watch.txt
+      # A failed read prints GitHub's error body on stdout (--jq does not apply to it): only a good answer is passed on.
+      if row=$(gh api "repos/$REPO/actions/runs/$id" --jq "select(.status == \"completed\" and .conclusion != \"cancelled\") | $JQ_RUN" 2>/dev/null); then
+        [[ -z $row ]] || printf '%s\n' "$row"
+      else
+        echo "$id" >> watch.txt
+      fi
+    fi
+  done
+}
+# The watched runs (watch.txt): only a check-proof run id names a run. A batch row id (b<n>-<head>, put there when a
+# rejection comment was refused) answers 404, and the error body, printed on stdout without a newline, was glued to the
+# next spooled row: on 30 Nov three such bodies took the row of run 46441276222 (#157494) with them.
+poll_watched_runs() {
+  local WID WROW
+  for WID in $(sort -u watch.cur); do
+    [[ $WID =~ ^[1-9][0-9]*$ ]] || continue
+    if WROW=$(gh api "repos/$REPO/actions/runs/$WID" --jq "select(.status == \"completed\" and .conclusion != \"cancelled\") | $JQ_RUN" 2>/dev/null) &&
+        [[ -n $WROW ]]; then
+      printf '%s\n' "$WROW"
     fi
   done
 }
@@ -701,9 +739,7 @@ fast_poll() {
       poll_finished_runs
       mv inprog.tsv prev_inprog.tsv
       mv watch.txt watch.cur 2>/dev/null || : > watch.cur; touch watch.txt
-      for WID in $(sort -u watch.cur); do
-        gh api "repos/$REPO/actions/runs/$WID" --jq "select(.status == \"completed\" and .conclusion != \"cancelled\") | $JQ_RUN" 2>/dev/null || true
-      done
+      poll_watched_runs
     } | spool
     local L=$(( 15 - $(date -u +%s) + T )); [ "$L" -gt 0 ] && sleep "$L"
   done
@@ -873,7 +909,7 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
   # what the pollers found joins the queue, oldest pull request first (every 5 s at most: the sort reads the whole queue)
   if [ $(( NOW - LAST_MERGE )) -ge 5 ] && ls "$SPOOL"/c.* >/dev/null 2>&1; then
     LAST_MERGE=$NOW; ls "$SPOOL"/c.* > spool.list || continue
-    { printf '%s\n' "${QL[@]:$QI}" && xargs -r cat < spool.list; } | awk -F'\t' 'NF >= 6 && !seen[$1]++' > all.tsv || continue
+    queue_input spool.list | awk -F'\t' 'NF >= 6 && !seen[$1]++' > all.tsv || continue
     # A paginated list of open PRs can omit an open head while other PRs
     # merge between pages. The verdict worker reads its PR directly.
     DROPPED=0

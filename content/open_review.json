@@ -39195,6 +39195,10 @@
   "oeis-a281900": {
    "date": "2026-11-30",
    "reason": "Mis-stated: IsRightMaximalAP only requires 0 < len, so runs of length 1 always qualify and the all-ones sequence has HasRunProperty; being lexicographically least, it makes main fail at k = 2. The disproof exploits this; the source conjecture (A281579 contains every k >= 2) needs runs of length >= 2 and stays open. Reported in #159954 (Air-crypto)."
+  },
+  "mo-94143": {
+   "date": "2026-11-30",
+   "reason": "Trivial instance: the statement only checks the s = 1 example (a product identity and summability with the exponent fixed to 1) and states no lower bound, so it does not capture the question. Reported in #162214 (sturdy4days)."
   }
  },
  "known": {

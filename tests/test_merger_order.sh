@@ -126,6 +126,44 @@ done
     check_early "$rejection" waiting
   done
 )
+# A deleted pull request answers 404 on pulls/<n> and issues/<n> for good while the repository answers: dropped like a
+# closed one (exit 0). Any other failure, or a 404 that does not repeat, keeps exit 1 so the row is retried.
+(
+  cd "$ROOT"
+  mkdir -p work_3/artifact
+  cd work_3
+  echo 12 > artifact/pr.txt
+  echo '{"verdict":"accepted"}' > artifact/verdict.json
+  export GITHUB_WORKSPACE="$ROOT" REPO=owner/repo OMA_GONE_PAUSE=0 HEAD_SHA=$head
+  unset OMA_ORDER_TICKET OMA_ORDER_MODE
+  gh() {
+    echo "$*" >> calls
+    case "$2" in
+      repos/owner/repo/pulls/12) [[ -e pull.ok ]] && { echo '{"state":"closed"}'; return 0; }
+        [[ -e pull.once ]] && touch pull.ok
+        echo '{"message":"Not Found","status":"404"}'; echo "gh: $(cat pull.err) (HTTP $(cat pull.code))" >&2; return 1 ;;
+      repos/owner/repo/issues/12) [[ -e issue.ok ]] && { echo '{}'; return 0; }
+        echo 'gh: Not Found (HTTP 404)' >&2; return 1 ;;
+      repos/owner/repo) [[ -e repo.bad ]] && return 1; echo owner/repo ;;
+      *) return 1 ;;
+    esac
+  }
+  export -f gh
+  gone_case() {  # $1 expected exit status
+    local rc=0
+    bash "$root/tools/verdict_one.sh" > out 2> err || rc=$?
+    [[ $rc == "$1" ]]
+  }
+  echo 'Not Found' > pull.err; echo 404 > pull.code
+  gone_case 0; grep -q 'skip: pull request #12 not found (deleted)' out
+  [[ $(grep -c 'pulls/12' calls) == 2 && $(grep -c 'issues/12' calls) == 1 ]]
+  touch issue.ok; gone_case 1; rm issue.ok
+  touch repo.bad; gone_case 1; rm repo.bad
+  touch pull.once; gone_case 1; rm -f pull.once pull.ok
+  : > calls; echo 'Server Error' > pull.err; echo 502 > pull.code
+  gone_case 1; grep -q 'HTTP 502' err
+  [[ $(cat calls) == 'api repos/owner/repo/pulls/12' ]]
+)
 # A saved batch row without its trusted verdict file (issue #150007). The real verdict() from merger_loop.sh decides:
 # acknowledged when the head is given, released to the census when no artifact can reach this runner, kept otherwise.
 (
@@ -164,6 +202,54 @@ done
   # a row whose id does not match its title and head is only ever kept, even when that head is given
   touch "$ROOT/done/pr.16.$(printf '%040x' 16)"
   stranded_case 16 "$old" "b99-$(printf '%040x' 16 | cut -c1-12)"; kept
+  # a saved batch row whose head moved, or whose pull request was closed or deleted, is dropped; an open one at this
+  # head, a stale or empty listing, or a listing taken too soon after the verdict keeps it (batch_row_dead)
+  REPO=owner/repo
+  gh() {
+    echo "$*" >> "$ROOT/gh-calls"
+    case "$2" in
+      repos/owner/repo/pulls/*) case "$(cat "$ROOT/pull-state")" in
+          404) echo 'gh: Not Found (HTTP 404)'; return 1 ;;
+          502) echo 'gh: Server Error (HTTP 502)'; return 1 ;;
+          *) cat "$ROOT/pull-state" ;;
+        esac ;;
+      repos/owner/repo/issues/*) echo 'gh: Not Found (HTTP 404)' >&2; return 1 ;;
+      repos/owner/repo) echo owner/repo ;;
+      *) return 1 ;;
+    esac
+  }
+  mkdir -p "$ROOT/batchv"; refs="$ROOT/batchv/refs.txt"
+  listing() {  # $1 PR, $2 its head ref, $3 merge ref present (1/0)
+    { printf '%s\trefs/pull/%s/head\n' "$(printf '%040x' 999)" 1"$1"
+      printf '%s\trefs/pull/%s/head\n' "$2" "$1"
+      if [[ $3 == 1 ]]; then printf '%s\trefs/pull/%s/merge\n' "$(printf '%040x' 7)" "$1"; fi; } > "$refs"
+  }
+  echo "4242 $(( $(date +%s) + 3600 ))" > "$recovery"
+  moved=$(printf 'cafe%.0s' {1..10}); other=$(printf 'beef%.0s' {1..10})
+  dead_case() {  # $1 PR, $2 head ref (moved/same), $3 merge ref, $4 PR state for the REST read
+    local sha; sha=$(printf '%040x' "$1")
+    listing "$1" "$([[ $2 == same ]] && echo "$sha" || echo "$moved")" "$3"
+    echo "$4" > "$ROOT/pull-state"; : > "$ROOT/gh-calls"
+    stranded_case "$1" "$old"
+  }
+  dead_case 21 moved 1 unused; released; grep -q "#21 row $CASE_ID.3: head moved to cafecafecafe, saved batch row dropped" "$ROOT/vlog.txt"
+  [[ ! -s "$ROOT/gh-calls" ]]
+  dead_case 22 same 1 unused; kept; [[ ! -s "$ROOT/gh-calls" ]]
+  dead_case 23 same 0 "closed $(printf '%040x' 23)"; released; grep -q "#23 row $CASE_ID.3: pull request closed" "$ROOT/vlog.txt"
+  dead_case 24 same 0 "open $other"; released; grep -q "#24 row $CASE_ID.3: head moved to beefbeefbeef" "$ROOT/vlog.txt"
+  dead_case 25 same 0 "open $(printf '%040x' 25)"; kept
+  dead_case 26 same 0 404; released; grep -q "#26 row $CASE_ID.3: pull request not found (deleted)" "$ROOT/vlog.txt"
+  dead_case 27 same 0 502; kept
+  touch "$ROOT/budget_low"; dead_case 28 same 0 "closed $(printf '%040x' 28)"; kept; [[ ! -s "$ROOT/gh-calls" ]]; rm "$ROOT/budget_low"
+  # no evidence: the listing is old, empty, or taken before the verdict was 5 minutes old; the PR is not listed
+  listing 29 "$moved" 1; touch -d '-11 minutes' "$refs"; stranded_case 29 "$old"; kept
+  listing 30 "$moved" 1; : > "$refs"; stranded_case 30 "$old"; kept
+  dead_case 31 moved 1 unused; released
+  listing 32 "$moved" 1; stranded_case 32 "$(date -u -d '-2 minutes' +%FT%TZ)"; kept
+  listing 33 "$moved" 1; sed -i '/pull\/33\//d' "$refs"; stranded_case 33 "$old"; kept
+  # a near-miss PR number never counts as this PR's head
+  listing 340 "$moved" 1; stranded_case 34 "$old"; kept
+  unset -f gh
   # recover(): saved batch rows whose verdict file has arrived go back first and outside the allowance of 8
   rm -rf "$ORDER_ROWS" "$ROOT"/spool/c.*; mkdir "$ORDER_ROWS"
   for n in {201..230}; do
@@ -176,5 +262,17 @@ done
   [[ $(cat "$ROOT"/spool/c.* | wc -l) == 18 ]]
   [[ $(cat "$ROOT"/spool/c.* | cut -f7 | sed 's/batch #//' | awk '$1 > 220' | wc -l) == 10 ]]
   [[ $(ls "$ORDER_ROWS" | wc -l) == 30 ]]
+  # failed reviews keep their own 8 retries a minute however many batch rows wait for their files, and those rows keep
+  # theirs: 20 failed check-proof reviews older than every batch row still leave 8 batch rows a retry
+  rm -f "$ROOT"/spool/c.*
+  for n in {301..320}; do
+    printf '%s\t%s\t1\tlink\twhen\tsuccess\tcheck-proof #%s\n' "$n" "$(printf '%040x' "$n")" "$n" > "$ORDER_ROWS/$n.1"
+    touch -t 201901010000 "$ORDER_ROWS/$n.1"
+  done
+  touch -t 202001010000 "$ORDER_ROWS"/b*
+  python3 -I "$root/tools/merger_turn.py" recover "$ROOT" "$(date +%s)"
+  [[ $(cat "$ROOT"/spool/c.* | wc -l) == 26 ]]
+  [[ $(cat "$ROOT"/spool/c.* | grep -c 'check-proof #3[0-9][0-9]$') == 8 ]]
+  [[ $(cat "$ROOT"/spool/c.* | cut -f7 | sed -n 's/^batch #//p' | awk '$1 <= 220' | wc -l) == 8 ]]
 )
-echo 'Verified ordering, observation, trial expiry, recovery of an interrupted review, and stranded batch rows.'
+echo 'Verified ordering, observation, trial expiry, recovery of an interrupted review, stranded and dead batch rows, deleted pull requests, and the split retry allowance.'

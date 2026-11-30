@@ -1,3 +1,11 @@
+# The queue rows and the spooled ones, one per line. A failed `gh api` prints GitHub's error body on stdout without a
+# newline; a spool file ending in one was glued to the first row of the next file (30 Nov: three 404 bodies in front
+# of the row of run 46441276222, #157494, which the malformed-row guard then dropped with the run). Every file now ends
+# its last line, and GitHub error bodies at the start of a line are removed, so the row behind them is kept.
+queue_input() {  # $1 the list of spool files
+  { printf '%s\n' "${QL[@]:$QI}" && xargs -r awk 1 < "$1"; } |
+    sed -E 's/^(\{"message":"[^"]*"(,"[a-z_]+":"[^"]*")*\})+//'
+}
 # A contributor can restore an earlier head without creating another check run.
 # Only retire ordinary checks for the same PR, full head and conclusion.
 load_sorted_merger_queue() {

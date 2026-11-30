@@ -51,7 +51,12 @@ if ! compgen -G "$D/cur.bv-*" >/dev/null && [[ ! -s "$ROOT/restored-queue.tsv" |
   exit 0
 fi
 # open pull requests and their heads (git, no API): a verdict for a closed pull request or an older head is dropped
-git ls-remote "https://github.com/$REPO" 'refs/pull/*/head' 'refs/pull/*/merge' > "$D/refs.txt" 2>/dev/null || : > "$D/refs.txt"
+# Written whole or emptied, never seen half-written: tools/merger_order.sh (batch_row_dead) reads it too.
+if git ls-remote "https://github.com/$REPO" 'refs/pull/*/head' 'refs/pull/*/merge' > "$D/refs.tmp" 2>/dev/null; then
+  mv -f "$D/refs.tmp" "$D/refs.txt" || : > "$D/refs.txt"
+else
+  rm -f "$D/refs.tmp"; : > "$D/refs.txt"
+fi
 python3 -I - "$D" "$ROOT" "${FLOOR:-0}" "${START:-0}" <<'PY'
 import datetime, glob, json, os, re, sys, tempfile
 from pathlib import Path

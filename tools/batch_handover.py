@@ -8,6 +8,11 @@ import time
 import zipfile
 from pathlib import Path
 
+# Time for the historical reads of one batch_verdicts.sh pass (every 90 s, in the merger's slow poller), and the least
+# time left for starting another read (each read is limited to 8 s).
+HISTORICAL_SECONDS = 30
+HISTORICAL_RESERVE = 4
+
 
 def inventory(repo, run, read):
     meta = read(f"runs/{run}")
@@ -66,7 +71,7 @@ def historical_sources(root, repo, floor, heads, merges):
         return
     boundary = datetime.datetime.fromtimestamp(floor, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     restored = restored_rows(root, repo, runs, boundary)
-    deadline = time.monotonic() + 16
+    deadline = time.monotonic() + HISTORICAL_SECONDS
     unread_runs = []
     for run in runs:
         pending = {line: vid for line, (vid, pr, head) in restored[run].items()
@@ -92,12 +97,18 @@ def last_attempt(marker):
 
 
 def fetch_historical_sources(root, repo, inventory_entries, deadline):
-    # Cached output is published before doing any network work. Rotate one run
-    # per pass so a missing inventory or slow listing cannot starve its peers.
-    if not inventory_entries:
-        return
-    directory, base, pending, wanted, expiry = min(
-        inventory_entries, key=lambda item: last_attempt(item[0] / "last_poll"))
+    # Cached output is published before doing any network work. Runs take turns by their last poll, so a missing
+    # inventory or slow listing cannot starve its peers. Each pass reads shards until its time is spent: at 4 shards of
+    # one run a pass, a cold runner needed about 3 hours for the 7 recovered runs of 64 shards each, and started again
+    # from nothing on the next runner, while their saved rows waited (30 Nov: 195 open PRs of 29 Nov, 0 tries an hour).
+    for entry in sorted(inventory_entries, key=lambda item: last_attempt(item[0] / "last_poll")):
+        if deadline - time.monotonic() < HISTORICAL_RESERVE:
+            return
+        yield from fetch_historical_run(root, repo, entry, deadline)
+
+
+def fetch_historical_run(root, repo, entry, deadline):
+    directory, base, pending, wanted, expiry = entry
     run = directory.name
     directory.mkdir(parents=True, exist_ok=True)
     (directory / "last_poll").touch()
@@ -124,7 +135,9 @@ def fetch_historical_sources(root, repo, inventory_entries, deadline):
 
     attempts = {aid: last_attempt(directory / f"{aid}.attempt") for aid in unread}
     ready = sorted((aid for aid in unread if attempts[aid] < time.time() - 600), key=attempts.get)
-    for aid in ready[:4]:
+    for aid in ready:
+        if deadline - time.monotonic() < HISTORICAL_RESERVE:
+            return
         (directory / f"{aid}.attempt").touch()
         payload = api(f"artifacts/{aid}/zip")
         with zipfile.ZipFile(io.BytesIO(payload)) as archive:

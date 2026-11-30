@@ -157,13 +157,22 @@ def recover(root, now, active):
 
     # Repeated failures at the beginning of the directory can fill every sweep. Rotate the bounded
     # retry allowance by last attempt; normal dispatch still sorts the spool.
-    attempts = 0
-    for _, name, row in sorted(item for item in eligible if item[1] not in sent):
-        if not respool(name, row):
-            continue
-        attempts += 1
-        if attempts == 8:
-            break
+    # A batch row still waiting for its verdict file can only be acknowledged, released or dropped by its worker; it
+    # returns through the lane above once the file arrives. Such rows and the other failed reviews (a 502 on the PR
+    # read, a timed-out merge) rotate through 8 retries each: sharing 8 a minute with 1,200 saved batch rows, a review
+    # of an accepted proof of 29 Nov that failed once waited about 2.5 hours for its next try (30 Nov).
+    def batch(row):
+        fields = row.split(b"\t")
+        return len(fields) == 8 and fields[7] == b"batch"
+    rest = sorted(item for item in eligible if item[1] not in sent)
+    for waiting in (False, True):
+        attempts = 0
+        for _, name, row in rest:
+            if batch(row) != waiting or not respool(name, row):
+                continue
+            attempts += 1
+            if attempts == 8:
+                break
 
 
 if __name__ == "__main__":

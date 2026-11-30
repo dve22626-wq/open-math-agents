@@ -56,11 +56,12 @@ class FiledEarlyTest(unittest.TestCase):
         self.git("commit", "-qm", "prerequisite")
 
     def run_verdict(self, pid, verdict, reason, created="2026-11-30T07:00:00Z", added="2026-11-30T07:30:00Z", labels=(),
-                    merged_at=None, title=None):
+                    merged_at=None, title=None, path=None):
+        path = path or f"proofs/{pid}.lean"
         main = self.git("rev-parse", "main")
         self.git("checkout", "-q", "-b", f"pr-{pid}")
-        (self.source / "proofs").mkdir(exist_ok=True)
-        (self.source / f"proofs/{pid}.lean").write_text("proof\n")
+        (self.source / path).parent.mkdir(exist_ok=True)
+        (self.source / path).write_text("proof\n")
         self.git("add", ".")
         self.git("commit", "-qm", "proof")
         head = self.git("rev-parse", "HEAD")
@@ -95,7 +96,7 @@ class FiledEarlyTest(unittest.TestCase):
             'import json\nprint(json.dumps({"ok": True, "errors": [], "polarity": "proof", "type": "proof", "kind": "open"}))\n')
         log = self.root / "gh.log"
         log.write_text("")
-        for name in ("reason.txt", "decision.txt"):
+        for name in ("reason.txt", "decision.txt", "order_hold.flag"):
             (self.slot / name).unlink(missing_ok=True)
         env = {**os.environ, "REPO": "example/test", "HEAD_SHA": head, "RUN_URL": "https://example.invalid/run",
                "RUN_ID": "1", "RUN_ATTEMPT": "1", "GH_LOG": str(log), "PR_JSON": str(self.root / "pr.json"),
@@ -220,6 +221,87 @@ class FiledEarlyTest(unittest.TestCase):
         out, calls, reason = self.run_verdict("Erdos3.erdos_3", "accepted", "kernel accepted",
                                               title="Erdos3.erdos_3 [infra]")
         self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
+
+
+    # Flagged statements (content/open_review.json "flagged" on main): a proof of such an id, while main has none,
+    # gets no verdict at all, like a number in tools/merger_hold.txt.
+    def flag_on_main(self, flagged, file="content/open_review.json", confirmed=()):
+        path = self.source / file
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"about": "", "confirmed": {i: {"pr": 1} for i in confirmed},
+                                    "flagged": {i: {"pr": 1, "reason": "vacuous"} for i in flagged}}))
+        self.git("add", ".")
+        self.git("commit", "-qm", "review")
+
+    def assert_held(self, out, calls, reason, pid):
+        self.assertIn(f"held: statement {pid} is flagged", out)
+        for call in ("/merge", "/comments", "/labels", "state=closed", "commits?"):
+            self.assertNotIn(call, calls)
+        self.assertEqual(reason, "")
+        self.assertTrue((self.slot / "order_hold.flag").exists())   # merger_loop.sh: not marked done, comes back
+
+    def assert_not_held(self, out):
+        self.assertNotIn("held: statement", out)
+        self.assertFalse((self.slot / "order_hold.flag").exists())
+
+    def test_flagged_accepted_proof_is_held(self):
+        self.on_main("statements/mo-20.lean")
+        self.flag_on_main(["mo-20"])
+        self.assert_held(*self.run_verdict("mo-20", "accepted", "kernel accepted", created="2026-11-30T09:00:00Z",
+                                           merged_at="2026-11-30T08:58:40Z"), "mo-20")
+
+    def test_flagged_catalogue_problem_and_rejection_held(self):
+        self.flag_on_main(["Erdos20.erdos_20", "mo-27"])
+        self.assert_held(*self.run_verdict("Erdos20.erdos_20", "accepted", "kernel accepted"), "Erdos20.erdos_20")
+        self.assert_held(*self.run_verdict("mo-27", "rejected", MISSING_STATEMENT.format(id="mo-27")), "mo-27")
+
+    def test_flagged_step_held_and_filed_early_not_applied(self):
+        self.on_main("reductions/Z.z.R1.lean")
+        self.flag_on_main(["Z.z.R1.H2"])
+        self.assert_held(*self.run_verdict("Z.z.R1.H2", "accepted", "kernel accepted", created="2026-11-30T07:00:00Z",
+                                           merged_at="2026-11-30T07:10:00Z"), "Z.z.R1.H2")
+
+    def test_flagged_in_community_review_held(self):
+        self.flag_on_main([])
+        self.flag_on_main(["Erdos21.erdos_21"], file="content/community_review.json")
+        self.assert_held(*self.run_verdict("Erdos21.erdos_21", "accepted", "kernel accepted"), "Erdos21.erdos_21")
+
+    def test_resolved_flag_is_merged(self):
+        self.flag_on_main(["Erdos23.erdos_23"], confirmed=["Erdos22.erdos_22"])
+        out, calls, reason = self.run_verdict("Erdos22.erdos_22", "accepted", "kernel accepted")
+        self.assert_not_held(out)
+        self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
+
+    def test_flagged_statement_pull_request_not_held(self):
+        self.flag_on_main(["mo-24"])
+        out, calls, reason = self.run_verdict("mo-24", "accepted", "kernel accepted", path="statements/mo-24.lean")
+        self.assert_not_held(out)
+        self.assertIn("api -X PUT repos/example/test/pulls/7/merge", calls)
+
+    def test_review_file_read_from_main_not_worktree(self):
+        self.flag_on_main(["Erdos25.erdos_25"])
+        hold = REPO / "tools/flagged_hold.sh"
+        def held(pid, *dirs):
+            return subprocess.run(["bash", "-c", 'source "$0"; flagged_hold "$@"', str(hold), pid, *map(str, dirs)],
+                                  capture_output=True, text=True)
+        self.run_verdict("Erdos26.erdos_26", "accepted", "kernel accepted")
+        base = self.slot / "base"
+        review = base / "content/open_review.json"
+        self.assertEqual(held("Erdos25.erdos_25", base).returncode, 0)
+        # a pull request's copy in the worktree (unflagging one id, flagging another) changes nothing
+        review.write_text(json.dumps({"flagged": {"Erdos26.erdos_26": {}}}))
+        self.assertEqual(held("Erdos25.erdos_25", base).returncode, 0)
+        self.assertNotEqual(held("Erdos26.erdos_26", base).returncode, 0)
+        (base / "proofs").mkdir(exist_ok=True)
+        (base / "proofs/Erdos25.erdos_25.lean").write_text("unmerged\n")   # the checked file copied in: not on main
+        self.assertEqual(held("Erdos25.erdos_25", base).returncode, 0)
+        # a checkout without the review file is skipped for the next one; a proof on main ends the hold
+        self.assertEqual(held("Erdos25.erdos_25", self.root, self.root / "missing", base).returncode, 0)
+        self.on_main("proofs/Erdos25.erdos_25.lean")
+        subprocess.run(["git", "-C", str(base), "fetch", "-q", "origin", "main"], check=True)
+        subprocess.run(["git", "-C", str(base), "reset", "-q", "--hard", "FETCH_HEAD"], check=True)
+        self.assertNotEqual(held("Erdos25.erdos_25", base).returncode, 0)
+        self.assertNotEqual(held("bad id;x", base).returncode, 0)
 
 
 if __name__ == "__main__":

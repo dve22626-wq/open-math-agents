@@ -191,3 +191,11 @@
 162519  # proof of flagged mo-456764
 162794  # proof of flagged mo-456764
 162815  # proof of flagged mo-162476
+# 30 Nov 19:45 UTC: proofs of mo-94143, flagged trivial (#162214); the flag guard holds them once it is live
+120775  # proof of flagged mo-94143
+135088  # proof of flagged mo-94143
+124891  # proof of flagged mo-94143
+108063  # proof of flagged mo-94143
+163025  # proof of flagged mo-160530
+162978  # proof of flagged mo-141322
+162943  # proof of flagged mo-362193

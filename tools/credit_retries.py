@@ -43,16 +43,18 @@ def pending(root):
                 waiting[record] = None
     for number in exact_numbers:
         waiting.pop(number, None)
+    tries = {}
     for event in records(root / "credit_attempts.log"):
         kind, _, record = event.partition(b" ")
         if record in waiting:
             if kind == b"done":
                 del waiting[record]
             elif kind == b"try":
-                # If the retry failed or was interrupted, give other PRs a turn.
-                del waiting[record]
-                waiting[record] = None
-    return waiting
+                tries[record] = tries.get(record, 0) + 1
+    # Fewest failed tries first (a failed or interrupted retry gives other PRs a turn), then parents first: a
+    # reduction's children are merged after it (higher PR number), and their credit fails with
+    # step_not_registered_yet until the parent's is recorded, so one pass in this order settles a whole chain.
+    return dict.fromkeys(sorted(waiting, key=lambda r: (tries.get(r, 0), int(r.split(b" ")[0]))))
 
 
 def batch_limit(root):

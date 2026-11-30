@@ -9,6 +9,8 @@ set -uo pipefail
 if [ -e base/tools/merger.v2 ] && [ -z "${MERGER_V2:-}" ]; then exit 0; fi
 if [ -e base/tools/merger.v3 ] && [ -z "${MERGER_V3:-}" ]; then exit 0; fi   # the v3 merger has taken over
 LANES=${LANES:-3}
+# flagged statements (content/open_review.json "flagged" on main, no proof on main yet): their proofs are left open
+source "$(dirname "${BASH_SOURCE[0]}")/flagged_hold.sh" || exit 1
 gh api --paginate "repos/$REPO/issues?state=open&labels=needs-human-review&per_page=100&sort=created&direction=asc" \
   --jq '.[] | select(.pull_request) | .number' > all.txt || true
 # shared API budget: stop before it runs low (the verdicts of new proofs come first)
@@ -48,6 +50,7 @@ lane() {  # $1 = lane number; works in lane_$1/ with its own base/ checkout and 
   if [ "$(jq 'length' files.json)" != 1 ] || [ "$(jq -r '.[0].status' files.json)" != added ]; then echo "#$PR: not a single new file, left for a person"; continue; fi
   FPATH=$(jq -r '.[0].filename' files.json)
   echo "$FPATH" | grep -qE '^(proofs|reductions|statements)/[A-Za-z0-9_.'"'"'-]+\.lean$' || { echo "#$PR: unexpected path"; continue; }
+  if [[ $FPATH == proofs/* ]] && HELD=$(flagged_hold "$(basename "$FPATH" .lean)" base); then echo "#$PR: $HELD, left open"; continue; fi
   # the latest completed check of this exact commit
   RUN=$(gh api "repos/$REPO/actions/runs?head_sha=$SHA&event=pull_request&status=completed&per_page=20" \
         --jq '[.workflow_runs[] | select(.name=="check-proof")] | sort_by(.created_at) | last | .id // empty')

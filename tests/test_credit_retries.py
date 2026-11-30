@@ -42,7 +42,7 @@ class RetryRecovery(unittest.TestCase):
                 with inbox.open("a") as stream:
                     stream.write("15\n")
                 saved = snapshot()
-                self.assertEqual(saved, "13\n15\n14\n11\n12\n")
+                self.assertEqual(saved, "13\n14\n15\n11\n12\n")  # untried first, then by PR number
             finally:
                 if process.poll() is None:
                     os.killpg(process.pid, signal.SIGTERM)
@@ -52,7 +52,8 @@ class RetryRecovery(unittest.TestCase):
             (root / "credit_attempts.log").unlink()
             (root / "credit_todo.txt").unlink()
             inbox.write_text(saved)
-            self.assertEqual(snapshot(), saved)
+            # A new runner has no attempt journal: the same PRs, parents (lower numbers) first.
+            self.assertEqual(snapshot(), "11\n12\n13\n14\n15\n")
             tool.write_text("exit 0\n")
             subprocess.run([*cmd, "retry"], env=env, check=True)
             self.assertEqual(snapshot(), "")

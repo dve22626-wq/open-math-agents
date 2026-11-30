@@ -51,9 +51,13 @@ jobs:
       - run: npm ci
       - name: Build the catalogue (cards in memory, the rest for D1)
         run: node scripts/build_statements.mjs && node scripts/build_data.mjs
+      # Incremental (scripts/d1sync.mjs): only the rows that changed since the last import are written (D1 bills
+      # every row written; a full import is about 135,000). Set the repository variable SEED_D1_FULL=1 to go back to
+      # full imports on every catalogue change without a code change.
       - name: Refresh the D1 catalogue if its version changed
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SEED_D1_FULL: ${{ vars.SEED_D1_FULL }}
         run: |
           node scripts/seed_d1.mjs --remote "$CLOUDFLARE_ACCOUNT_ID" "$D1_CATALOG_ID" --if-changed
           node scripts/seed_d1.mjs --remote "$CLOUDFLARE_ACCOUNT_ID" "$D1_CATALOG_ID" --if-changed --part mo

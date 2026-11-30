@@ -36,13 +36,36 @@ release_rejected_turn() {
 }
 if release_rejected_turn; then tick nonwriter; fi
 tick pr
-if [[ -n ${GITHUB_WORKSPACE:-} && -r "$GITHUB_WORKSPACE/base/.github/merger-pr-reads" ]]; then
-  source base/tools/merger_step_read.sh
-  source base/tools/merger_pr_read.sh
-  read_current_review_pr
-else
-  gh api "repos/$REPO/pulls/$PR" > pr.json
+read_pr() {
+  if [[ -n ${GITHUB_WORKSPACE:-} && -r "$GITHUB_WORKSPACE/base/.github/merger-pr-reads" ]]; then
+    source base/tools/merger_step_read.sh
+    source base/tools/merger_pr_read.sh
+    read_current_review_pr
+  else
+    gh api "repos/$REPO/pulls/$PR" > pr.json
+  fi
+}
+# A deleted pull request (its author's account removed or flagged: #81694 and #104222-#106105 on 30 Nov) answers
+# 404 for good, on pulls/<n> and issues/<n> alike, while its refs/pull/<n>/* stay, so the batch checker keeps its
+# verdict and the row came back every 3 minutes, about 500 failed workers an hour. Gone only when both reads answer
+# 404 again and the repository itself answers; then it is dropped like a closed one. Any other failure (a 502, a
+# timeout, a 404 that does not repeat) still exits 1 and the row is retried.
+pull_request_gone() {
+  local name
+  grep -q 'HTTP 404' pr.err 2>/dev/null || return 1
+  sleep "${OMA_GONE_PAUSE:-2}"
+  name=$(gh api "repos/$REPO" --jq .full_name 2>/dev/null) && [[ ${name,,} == "${REPO,,}" ]] || return 1
+  gh api "repos/$REPO/issues/$PR" > /dev/null 2> gone.err && return 1
+  grep -q 'HTTP 404' gone.err || return 1
+  gh api "repos/$REPO/pulls/$PR" > /dev/null 2> gone.err && return 1
+  grep -q 'HTTP 404' gone.err
+}
+if ! read_pr 2> pr.err; then
+  cat pr.err >&2
+  if pull_request_gone; then echo "skip: pull request #$PR not found (deleted), nothing to report"; exit 0; fi
+  exit 1
 fi
+cat pr.err >&2
 [ "$(jq -r .state pr.json)" = open ] || exit 0   # merged or closed meanwhile: nothing to report
 # Only pull requests into main are ever merged or credited: a pull request into another branch runs whatever copy of
 # check-proof that branch holds, which proves nothing.
@@ -99,6 +122,21 @@ PY
 mapfile -t D < decision.txt
 VERDICT="${D[0]}"; FPATH="${D[1]}"; KIND="${D[2]}"; POL="${D[3]}"; REASON="${D[4]}"; MODE="${D[5]:-new}"
 PID="$(basename "$FPATH" .lean)"
+# A flagged statement (content/open_review.json "flagged" on main: mis-stated, vacuous or trivial) is not proved for
+# points: a proof of its id while main has none yet gets no verdict, comment, label, close or merge, exactly like a
+# number in tools/merger_hold.txt. The run is not marked done (order_hold.flag), so it gets its verdict, in its place,
+# once the flag is resolved. The id is the checked file's (git diff of the merge ref, above), never the artifact's;
+# the review files are read from main (tools/flagged_hold.sh), never from the pull request. Statements, reductions and
+# shorter replacements of a proof on main are not affected.
+if [[ $FPATH =~ ^proofs/ && $MODE == new ]] && source "$(dirname "${BASH_SOURCE[0]}")/flagged_hold.sh" &&
+   FLAG_HELD=$(flagged_hold "$PID" ${GITHUB_WORKSPACE:+"$GITHUB_WORKSPACE/base"} base); then
+  if [[ -n ${OMA_ORDER_TICKET:-} ]]; then
+    { printf 'none\n' > "$OMA_ORDER_TICKET.path.tmp" && mv -- "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"; } || true
+  fi
+  touch order_hold.flag
+  echo "$FLAG_HELD"
+  exit 0
+fi
 # Filed early (owner's rule, 30 Nov, #146024): a proof opened before its statement or reduction was on main is
 # rejected for good and closed, keyed on the pull request (label filed-early), so a later push or a reopening cannot
 # revive it and win the race against those who waited for the prerequisite as join.txt asks. A proof whose
