@@ -22,9 +22,7 @@ lemma concatRev_ge (p : ℕ) (hp : 2 ≤ p) : 20 ≤ concatRev p := by
   have hL : 1 ≤ (Nat.digits 10 p).length := by
     rw [Nat.digits_def' (by norm_num) (by omega)]
     simp
-  have : 10 ≤ 10 ^ (Nat.digits 10 p).length := by
-    calc 10 = 10 ^ 1 := by norm_num
-      _ ≤ _ := Nat.pow_le_pow_right (by norm_num) hL
+  have : 10 ≤ 10 ^ (Nat.digits 10 p).length := Nat.le_self_pow (by omega) 10
   have := Nat.mul_le_mul hp this
   omega
 
@@ -32,12 +30,6 @@ lemma not_prime_of_three (n : ℕ) (h3 : 3 ∣ n) (hn : 3 < n) : ¬ n.Prime := b
   intro hp
   have := (Nat.prime_dvd_prime_iff_eq Nat.prime_three hp).1 h3
   omega
-
-lemma concatRev_two : concatRev 2 = 22 := by
-  norm_num [concatRev]
-
-lemma concatRev_three : concatRev 3 = 33 := by
-  norm_num [concatRev]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a088884.main := by
   refine ⟨?_, ?_⟩
@@ -54,8 +46,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a088884.main := by
       exact not_prime_of_three _ (by omega) (by omega) hq
     rcases hp.eq_two_or_odd with h2 | h2
     · subst h2
-      rw [concatRev_two] at hq
-      norm_num at hq
+      norm_num [concatRev] at hq
     · omega
   · intro p hp
     have hm := concatRev_mod3 p
@@ -63,8 +54,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a088884.main := by
     unfold Nat.ModEq at hm
     by_cases hp3 : p = 3
     · subst hp3
-      rw [concatRev_three]
-      norm_num
+      norm_num [concatRev]
     have hp0 : p % 3 ≠ 0 := by
       intro h
       have := (Nat.prime_dvd_prime_iff_eq Nat.prime_three hp).1 (Nat.dvd_of_mod_eq_zero h)

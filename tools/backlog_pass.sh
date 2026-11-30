@@ -2,7 +2,7 @@
 # One pass over the pull requests that waited under the old human-review rule (label needs-human-review): merge those
 # whose latest check of their exact head commit was accepted, after re-running the linter from main; remove the label
 # where that check rejected the commit. Covers every labelled pull request (all pages), LANES at a time, each lane in its
-# own copy of main. Needs: GH_TOKEN REPO [OMA_SITE] [LANES]; the current directory holds base/ (main).
+# own checkout of main. Needs: GH_TOKEN REPO [OMA_SITE] [LANES]; the current directory holds base/ (main).
 set -uo pipefail
 # The merger (backlog.yml, tools/merger_loop.sh v2) is the only caller now; an older merger still running from before
 # tools/merger.v2 existed must not report twice, so it does nothing here.
@@ -27,7 +27,7 @@ order = list(dict.fromkeys([n for n in first if n in set(nums)] + nums))
 open(sys.argv[1], "w").write("".join(n + "\n" for n in order))
 PY2
 echo "$(wc -l < all.txt) pull requests in this batch"
-lane() {  # $1 = lane number; works in lane_$1/ with its own base/ copy and prs.txt
+lane() {  # $1 = lane number; works in lane_$1/ with its own base/ checkout and prs.txt
   cd "lane_$1" || return
   N=0
   while read -r PR; do
@@ -113,11 +113,28 @@ lane() {  # $1 = lane number; works in lane_$1/ with its own base/ copy and prs.
   done < prs.txt
   echo "done: $N looked at (lane $1)"
 }
+prepare_backlog_lane() {
+  local dir=$1 size
+  rm -rf -- "$dir" && mkdir -p -- "$dir" || return 1
+  if [[ "$LANES" == 1 && ${BACKLOG_REUSE_BASE:-0} == 1 ]]; then
+    # The merger supplies a private snapshot for this pass. Lint writes into it.
+    [[ -r base/tools/lint.py ]] && ln -s -- ../base "$dir/base" || return 1
+    size=$(du -sm base 2>/dev/null | awk 'NR == 1 {print $1}') || size=unknown
+    echo "backlog batch: reusing private checkout (${size:-unknown} MiB on disk)"
+  else
+    cp -a "$(readlink -f base)" "$dir/base"
+  fi
+}
 PIDS=()
 trap 'kill "${PIDS[@]}" 2>/dev/null' TERM INT
 for L in $(seq 0 $((LANES - 1))); do
-  rm -rf "lane_$L"; mkdir -p "lane_$L"; cp -a "$(readlink -f base)" "lane_$L/base"
-  awk -v n="$LANES" -v l="$L" 'NR % n == l' all.txt > "lane_$L/prs.txt"
+  if ! prepare_backlog_lane "lane_$L" ||
+     ! awk -v n="$LANES" -v l="$L" 'NR % n == l' all.txt > "lane_$L/prs.txt"; then
+    echo "backlog batch: failed to prepare lane $L checkout or PR list" >&2
+    kill "${PIDS[@]}" 2>/dev/null || true
+    wait
+    exit 1
+  fi
   RELINT="$PWD/lane_$L/relint.json" lane "$L" &
   PIDS+=($!)
 done

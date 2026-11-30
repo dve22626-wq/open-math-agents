@@ -21,11 +21,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_298147.main := by
       simp [Matrix.mul_apply, R, rowPart]
     · simp [Matrix.mul_apply, R, rowPart, hi]
   have hc : A ^ 3 = C ^ 3 + C^2 * R + C * R * C + R * C^2 + R * C * R := by
-    calc
-      A ^ 3 = (C + R)^3 := congrArg (fun X : Mat n => X^3) hd
-      _ = C ^ 3 + C^2 * R + C * R * C + R * C^2 + R * C * R +
-          C * (R*R) + (R*R) * C + (R*R)*R := by noncomm_ring
-      _ = _ := by rw [rr]; simp
+    rw [hd]
+    noncomm_ring [rr]
   change (A ^ 3).diag = b ↔ ∀ i, (C ^ 3 + C^2 * R + C * R * C + R * C^2) i i = b i
   rw [hc, funext_iff]
   simp [Matrix.diag, rcr]

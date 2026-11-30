@@ -4,26 +4,14 @@ theorem OMA.solution : type_of% @Mersenne.sq_dvd_mersenne_iff_isWieferichPrime :
   intro q p hq hp hdvd
   unfold mersenne at hdvd ⊢
   have h1 : 1 ≤ 2 ^ q := Nat.one_le_two_pow
-  have hp3 : 3 ≤ p := by
-    have := hp.two_le
-    by_contra h
-    have : p = 2 := by omega
-    subst this
-    have : 2 ∣ 2 ^ q := dvd_pow_self 2 hq.ne_zero
-    omega
+  have := hp.two_le
   have := Fact.mk hp
   have := Fact.mk hq
   have hz : (2 : ZMod p) ^ q = 1 := by
     simpa only [Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one] using
       (ZMod.natCast_eq_natCast_iff (2 ^ q) 1 p).2 ((Nat.modEq_iff_dvd' h1).2 hdvd).symm
-  have hne1 : (2 : ZMod p) ≠ 1 := fun h => by
-    have : (2 : ℕ) ≡ 1 [MOD p] :=
-      (ZMod.natCast_eq_natCast_iff 2 1 p).1 (by simpa only [Nat.cast_ofNat, Nat.cast_one] using h)
-    rw [Nat.ModEq, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at this
-    omega
-  have hne0 : (2 : ZMod p) ≠ 0 := fun h => by
-    have := Nat.le_of_dvd (by decide) ((ZMod.natCast_eq_zero_iff 2 p).1 (by simpa only [Nat.cast_ofNat] using h))
-    omega
+  have hne1 : (2 : ZMod p) ≠ 1 := fun h => one_ne_zero (by linear_combination h)
+  have hne0 : (2 : ZMod p) ≠ 0 := fun h => by simp [h, hq.ne_zero] at hz
   obtain ⟨m, hm⟩ : q ∣ p - 1 := orderOf_eq_prime hz hne1 ▸ ZMod.orderOf_dvd_card_sub_one hne0
   rw [IsWieferichPrime, isWieferichPrimeBase_iff_pow_modEq (by norm_num)]
   refine ⟨fun h2 => ⟨hp, ?_⟩, fun ⟨_, hw⟩ => ?_⟩

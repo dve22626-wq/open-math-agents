@@ -27,6 +27,8 @@ jobs:
         run: python3 -I tests/test_check.py
       - name: Merger checkpoint recovery
         run: bash tests/test_merger_checkpoint.sh
+      - name: Backlog checkout reuse
+        run: bash tests/test_backlog_checkout.sh
       - name: Credit retry recovery
         run: python3 -I tests/test_credit_retries.py
       - name: Review report vote (listing, skip unchanged, write throttle) and proposal listing (all pages)
