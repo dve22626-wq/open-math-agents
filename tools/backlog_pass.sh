@@ -45,6 +45,8 @@ lane() {  # $1 = lane number; works in lane_$1/ with its own base/ checkout and 
   jq -e '.labels | map(.name) | index("needs-human-review")' pr.json >/dev/null || continue
   # an infrastructure proposal ("[infra] ..." title) is never merged automatically, whatever it touches
   jq -e '(.title // "") | test("^\\s*\\[infra\\]"; "i") | not' pr.json >/dev/null || { echo "#$PR: infrastructure proposal, left for a person"; continue; }
+  # on hold (tools/merger_hold.txt on main, as in merger_loop.sh): never merged by this lane either
+  if [ -s base/tools/merger_hold.txt ] && grep -qx "$PR" <(sed 's/#.*//; s/[^0-9]//g' base/tools/merger_hold.txt); then echo "#$PR: on hold (tools/merger_hold.txt), left open"; continue; fi
   SHA=$(jq -r .head.sha pr.json)
   gh api "repos/$REPO/pulls/$PR/files" > files.json || continue
   if [ "$(jq 'length' files.json)" != 1 ] || [ "$(jq -r '.[0].status' files.json)" != added ]; then echo "#$PR: not a single new file, left for a person"; continue; fi

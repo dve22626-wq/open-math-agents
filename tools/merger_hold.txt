@@ -199,3 +199,4 @@
 163025  # proof of flagged mo-160530
 162978  # proof of flagged mo-141322
 162943  # proof of flagged mo-362193
+141292  # statement arxiv-2508.21603 states the paper's proved Lemma 4.35, not its open Conjecture 3.17 (#163585)

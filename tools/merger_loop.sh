@@ -148,6 +148,99 @@ wait_slots() {
   done
   finish_slot_sync wait
 }
+# Restart in place: the slots drain for at most MERGER_RESTART_DRAIN seconds (20 minutes, never past the job's END).
+# wait_slots has no limit: on 30 Nov a restart waited over 2 hours for its workers, with the pollers and the
+# checkpoints stopped and nothing merged. The pollers (and their checkpoints) now keep running during the drain and
+# stop just before the exec. A worker still running at the deadline is stopped with its process tree and the process
+# groups in it (timeout makes its own): TERM, then KILL after MERGER_RESTART_KILL_GRACE seconds. The worker's own
+# shell gets KILL at once: on TERM, bash runs its EXIT trap (finish_ordered_review) with status 0, which deletes the
+# saved row of a review that never decided. Killed, the worker leaves its row (review-rows/<run>.<attempt>) and writes
+# no verdict marker (done/pr.<n>.<head>); the new version's recovery sweep (merger_turn.py recover) drops the run's
+# provisional done/ marker and queues the row again, and a checkpoint taken meanwhile saves it as queued.
+restart_log() { echo "$*"; echo "$(date -u +%H:%M:%S) $*" >> "$ROOT/merger_out.txt"; }
+restart_procs() {  # $@ root pids: "pid pgid" for each live root and each of its descendants
+  ps -e -o pid=,ppid=,pgid= 2>/dev/null | awk -v roots="$*" '
+    BEGIN { n = split(roots, r, " "); for (i = 1; i <= n; i++) keep[r[i]] = 1 }
+    { pid[NR] = $1; parent[NR] = $2; group[NR] = $3 }
+    END {
+      do { added = 0
+        for (i = 1; i <= NR; i++) if (!(pid[i] in keep) && (parent[i] in keep)) { keep[pid[i]] = 1; added = 1 }
+      } while (added)
+      for (i = 1; i <= NR; i++) if (pid[i] in keep) print pid[i], group[i]
+    }'
+}
+restart_kill() {  # $@ the pids of the slots' own shells: KILL them, TERM then KILL their trees and process groups
+  local own p g t alive grace=${MERGER_RESTART_KILL_GRACE:-15}
+  local -A procs=() groups=()
+  own=$(ps -o pgid= -p "$$" 2>/dev/null | tr -d ' ')
+  while read -r p g; do
+    procs[$p]=1; [[ $g =~ ^[1-9][0-9]*$ && $g != 1 && $g != "$own" ]] && groups[$g]=1
+  done < <(restart_procs "$@")
+  for p in "$@"; do unset "procs[$p]"; done
+  kill -KILL "$@" 2>/dev/null || :
+  (( ${#procs[@]} == 0 )) || kill -TERM "${!procs[@]}" 2>/dev/null || :
+  for g in "${!groups[@]}"; do kill -TERM -- "-$g" 2>/dev/null || :; done
+  for (( t = 0; t < grace * 5; t++ )); do
+    alive=0
+    for p in "${!procs[@]}"; do kill -0 "$p" 2>/dev/null && { alive=1; break; }; done
+    (( alive )) || for g in "${!groups[@]}"; do kill -0 -- "-$g" 2>/dev/null && { alive=1; break; }; done
+    (( alive )) || break
+    sleep 0.2
+  done
+  # what is left, with any child started since the TERM
+  if (( ${#procs[@]} )); then
+    while read -r p g; do
+      procs[$p]=1; [[ $g =~ ^[1-9][0-9]*$ && $g != 1 && $g != "$own" ]] && groups[$g]=1
+    done < <(restart_procs "${!procs[@]}")
+    kill -KILL "${!procs[@]}" 2>/dev/null || :
+  fi
+  for g in "${!groups[@]}"; do kill -KILL -- "-$g" 2>/dev/null || :; done
+  return 0
+}
+restart_drain() {
+  local i n=0 r=0 c=0 now deadline pr row title pids=() t
+  for i in "${!SPID[@]}"; do [[ -n ${SPID[$i]:-} ]] && kill -0 "${SPID[$i]}" 2>/dev/null && r=$(( r + 1 )); done
+  for i in "${!SYNC_PIDS[@]}"; do kill -0 "${SYNC_PIDS[$i]}" 2>/dev/null && c=$(( c + 1 )); done
+  n=$(( r + c )); now=$(date -u +%s)
+  deadline=$(( now + ${MERGER_RESTART_DRAIN:-1200} )); (( deadline <= END )) || deadline=$END
+  restart_log "restart: draining $n slots ($r reviews, $c checkout copies), at most $(( deadline > now ? deadline - now : 0 )) s"
+  while :; do
+    n=0
+    for i in "${!SPID[@]}"; do
+      [[ -n ${SPID[$i]:-} ]] || continue
+      if kill -0 "${SPID[$i]}" 2>/dev/null; then n=$(( n + 1 )); else wait "${SPID[$i]}" 2>/dev/null || :; SPID[$i]=""; fi
+    done
+    finish_slot_sync; n=$(( n + ${#SYNC_PIDS[@]} ))
+    (( n > 0 && $(date -u +%s) < deadline )) || break
+    sleep 2
+  done
+  (( n > 0 )) || return 0
+  for i in "${!SPID[@]}"; do
+    [[ -n ${SPID[$i]:-} ]] || continue
+    pr=$(head -c 12 "$ROOT/work_$i/artifact/pr.txt" 2>/dev/null | tr -cd '0-9') || pr=""
+    if [[ -z $pr && -n ${SLOT_ROW[$i]:-} ]] && IFS= read -r row < "$ORDER_ROWS/${SLOT_ROW[$i]}" 2>/dev/null; then
+      IFS=$'\t' read -r _ _ _ _ _ _ title _ <<< "$row"; [[ $title =~ \#([0-9]+)$ ]] && pr=${BASH_REMATCH[1]}
+    fi
+    restart_log "restart: killed slot $i (#${pr:-?}) run ${SLOT_ROW[$i]:-?}, its row kept for the new version"
+    echo "$(date -u +%H:%M:%S) #${pr:-?} run ${SLOT_ROW[$i]:-?}: worker in slot $i killed by the restart, row kept for retry" >> "$ROOT/vlog.txt"
+    pids+=("${SPID[$i]}")
+  done
+  for i in "${!SYNC_PIDS[@]}"; do restart_log "restart: killed slot $i (checkout copy)"; pids+=("${SYNC_PIDS[$i]}"); done
+  restart_kill "${pids[@]}"
+  # Reap what has died. A process that even KILL cannot end yet (uninterruptible I/O) is left to the new version.
+  for (( t = 0; t < 50; t++ )); do
+    n=0
+    for i in "${!SPID[@]}"; do
+      [[ -n ${SPID[$i]:-} ]] || continue
+      if kill -0 "${SPID[$i]}" 2>/dev/null; then n=$(( n + 1 )); else wait "${SPID[$i]}" 2>/dev/null || :; SPID[$i]=""; fi
+    done
+    finish_slot_sync; n=$(( n + ${#SYNC_PIDS[@]} ))
+    (( n > 0 )) || break
+    sleep 0.2
+  done
+  (( n == 0 )) || restart_log "restart: $n killed slot process(es) still present, not waited for"
+  return 0
+}
 iso() { date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ; }
 nap() { local S=$1 L=$(( END - $(date -u +%s) )); [ "$S" -gt "$L" ] && S=$L; [ "$S" -gt 0 ] && sleep "$S"; return 0; }
 # The merger's state (the queue, what was given, refused merges to retry, credits to resend) is pushed every 5 minutes
@@ -900,9 +993,13 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
       echo "merger: takeover asked on main: handing over to the newer job"; break
     fi
     if [ "$(sha1sum "$SELF" | cut -d' ' -f1)" != "$SELF_SHA" ]; then
-      echo "merger: new version on main, restarting in place"; stop_pollers; wait_slots
+      echo "merger: new version on main, restarting in place"
+      # the checkpoints taken during the drain save the queue as it is now (no row is admitted meanwhile)
+      printf '%s\n' "${QL[@]:$QI}" | awk 'NF' > queue.tmp && mv queue.tmp queue.tsv
+      restart_drain; stop_pollers
       printf '%s\n' "${QL[@]:$QI}" | awk 'NF' > queue.tsv
       export MERGER_RESUME=1 MERGER_START=$START MERGER_END=$END MERGER_BPID="" MERGER_LAST_BACKLOG=$NOW MERGER_INITIAL_BACK=$INITIAL_BACK
+      restart_log "restart: exec new version"
       exec bash "$SELF"
     fi
   fi

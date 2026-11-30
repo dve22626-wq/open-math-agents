@@ -130,7 +130,12 @@ jobs:
       - name: What is already answered
         if: steps.census_artifact.outcome == 'success'
         run: |
-          cp /mnt/oma/census/done.tsv /mnt/oma/census/rej.tsv "$BC/"
+          cp /mnt/oma/census/done.tsv "$BC/"
+          if [ -f /mnt/oma/census/rejection-gaps.tsv ]; then
+            cp /mnt/oma/census/rej-partial.tsv "$BC/rej.tsv"
+          else
+            cp /mnt/oma/census/rej.tsv "$BC/"
+          fi
           for file in reviewed.tsv recheck.tsv; do
             if [ -f "/mnt/oma/census/$file" ]; then cp "/mnt/oma/census/$file" "$BC/"; fi
           done
@@ -148,7 +153,10 @@ jobs:
       - name: Start the worker
         id: start
         if: steps.census_artifact.outcome == 'success'
+        env:
+          GH_TOKEN: ${{{{ github.token }}}}
         run: |
+          if [ ! -f /mnt/oma/census/rejection-gaps.tsv ]; then unset GH_TOKEN; fi
           export WS="$GITHUB_WORKSPACE"
           export BATCH_DEADLINE=$(( $(date -u +%s) + {JOB_MINUTES} * 60 ))
           nohup setsid bash "$BC/batch_check.sh" worker > "$BC/worker.log" 2>&1 < /dev/null &

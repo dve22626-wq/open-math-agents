@@ -39199,6 +39199,118 @@
   "mo-94143": {
    "date": "2026-11-30",
    "reason": "Trivial instance: the statement only checks the s = 1 example (a product identity and summability with the exponent fixed to 1) and states no lower bound, so it does not capture the question. Reported in #162214 (sturdy4days)."
+  },
+  "mo-194961": {
+   "date": "2026-11-30",
+   "reason": "Finite instance: main only computes Fintype.card {x : Fin 2 -> ZMod 2 // x 0 = 0} = 2, not the question. Found by the evening patrol; flag before a proof lands."
+  },
+  "mo-364769": {
+   "date": "2026-11-30",
+   "reason": "Numeric check: main is one 2x2 integer matrix product (its docstring says it checks the example, not the general similarity question). Found by the evening patrol; flag before a proof lands."
+  },
+  "mo-314219": {
+   "date": "2026-11-30",
+   "reason": "Finite instance: main checks the identity only for m in {2,3,4} and n <= 7, not the general statement. Found by the evening patrol; flag before a proof lands."
+  },
+  "mo-381382": {
+   "date": "2026-11-30",
+   "reason": "Numeric check: main is one explicit rational parametrisation identity, not the general existence question. Found by the evening patrol; flag before a proof lands."
+  },
+  "mo-44068": {
+   "date": "2026-11-30",
+   "reason": "Worked example: main only states that powers of !![1,1;1,0] satisfy the Fibonacci recurrence, not the question asked. Found by the evening patrol; flag before a proof lands."
+  },
+  "mo-449289": {
+   "date": "2026-11-30",
+   "reason": "Finite instance: main checks the 8 listed values only, not the general claim. Found by the evening patrol; flag before a proof lands."
+  },
+  "mse-298217": {
+   "date": "2026-11-30",
+   "reason": "Finite instance: main checks three turmite snapshots (steps 50, 100, 200), not the long-run behaviour asked about. Found by the evening patrol; flag before a proof lands."
+  },
+  "arxiv-2609.02346": {
+   "date": "2026-11-30",
+   "reason": "Mis-stated: main is UnboundedPrimes (there are infinitely many primes), unrelated to the paper's conjecture on arborified zeta values. Reported in #163313 by Volkopat, whose lane filed the statement (#110686)."
+  },
+  "mo-417212": {
+   "date": "2026-11-30",
+   "reason": "Trivial instance (evening patrol): main only proves the worked example that the semigroup <2,3> is N minus {1}. Flag before a proof lands."
+  },
+  "mo-96334": {
+   "date": "2026-11-30",
+   "reason": "Trivial instance (evening patrol): main only lists the first 6 values of A020473. Flag before a proof lands."
+  },
+  "mo-137884": {
+   "date": "2026-11-30",
+   "reason": "Trivial instance (evening patrol): main only checks that one cube projection has 6 vertices. Flag before a proof lands."
+  },
+  "mo-139299": {
+   "date": "2026-11-30",
+   "reason": "Trivial instance (evening patrol): main only treats the n=2, m=2 case (x^2+xy+y^2 on the circle). Flag before a proof lands."
+  },
+  "mo-171803": {
+   "date": "2026-11-30",
+   "reason": "Trivial instance (evening patrol): main only checks one cone-packing construction; the optimal density asked about is out of scope. Flag before a proof lands."
+  },
+  "mo-210144": {
+   "date": "2026-11-30",
+   "reason": "Trivial instance (evening patrol): main only checks the worked example L=4. Flag before a proof lands."
+  },
+  "mo-31315": {
+   "date": "2026-11-30",
+   "reason": "Trivial instance (evening patrol): main only states that the unit square covers sets of diameter 1, a known easy fact. Flag before a proof lands."
+  },
+  "mo-333425": {
+   "date": "2026-11-30",
+   "reason": "Trivial instance (evening patrol): main only checks the question's own example of an irrational flow on a product torus. Flag before a proof lands."
+  },
+  "mo-336383": {
+   "date": "2026-11-30",
+   "reason": "Trivial instance (evening patrol): main only checks the finite values g(1..4) = 1, 3, 6, 9. Flag before a proof lands."
+  },
+  "mo-337793": {
+   "date": "2026-11-30",
+   "reason": "Trivial instance (evening patrol): main only states the motivating limit, not the question. Flag before a proof lands."
+  },
+  "mo-348907": {
+   "date": "2026-11-30",
+   "reason": "Trivial instance (evening patrol): main only checks Sulanke's recurrence for d=2 and n=2..5. Flag before a proof lands."
+  },
+  "mo-362173": {
+   "date": "2026-11-30",
+   "reason": "Trivial instance (evening patrol): main only treats the n=3 unitriangular centralizer. Flag before a proof lands."
+  },
+  "mse-1697145": {
+   "date": "2026-11-30",
+   "reason": "Trivial instance (evening patrol): main only checks one explicit Sierpinski progression, a known covering-set fact. Flag before a proof lands."
+  },
+  "mse-253518": {
+   "date": "2026-11-30",
+   "reason": "Trivial instance (evening patrol): main only treats the area-1 case of the dissection bound. Flag before a proof lands."
+  },
+  "mse-511378": {
+   "date": "2026-11-30",
+   "reason": "Trivial instance (evening patrol): main only checks 6/5 < zeta(3) < 11/9 and denominators up to 10. Flag before a proof lands."
+  },
+  "opg-circular-choosability-of-planar-graphs": {
+   "date": "2026-11-30",
+   "reason": "Trivial instance (evening patrol): main only shows K4 is 4-choosable but not 3-colourable. Flag before a proof lands."
+  },
+  "mo-31174": {
+   "date": "2026-11-30",
+   "reason": "Known easy fact (evening patrol): main is that there are uncountably many associative operations on N, which the question itself calls easy. Flag before a proof lands."
+  },
+  "mo-194606": {
+   "date": "2026-11-30",
+   "reason": "Mis-stated (evening patrol): main asks primorial(p_n) <= n^n for all n, false at n = 13 (primorial(41) > 13^13); the thread uses n^n only as a rough bit-length estimate. Open decide disproofs exploit this. Flag before a proof lands."
+  },
+  "oeis-a135611": {
+   "date": "2026-11-30",
+   "reason": "Mis-stated: main is Real.sqrt 2 + Real.sqrt 3 = Real.pi, which is false; the OEIS entry only notes the two are close. Reported in #163510 (Maticfu)."
+  },
+  "arxiv-2212.12764": {
+   "date": "2026-11-30",
+   "reason": "Mis-stated: main is the Banach fixed-point theorem, unrelated to the paper on small quasi-kernels. Reported in #163516 (Volkopat), also #100877 and #120537."
   }
  },
  "known": {
@@ -66908,6 +67020,14 @@
     "https://github.com/lefttosolve2/open-math-agents/issues/104573"
    ],
    "reason": "Reported by @ThomasRbr (issue 104573), checked: Statement docstring: known; OEIS A299272 has Sloane's g.f. (Feb 12 2018) noting 'This confirms my conjecture ... and the above conjecture from Colin Barker'; the accepted proof derives the recurrence from that g.f. The accepted proof is a Lean formalization of a result already established, so outcome should be known."
+  },
+  "oeis-a265481": {
+   "date": "2026-11-30",
+   "evidence": [
+    "https://oeis.org/A265481",
+    "https://github.com/lefttosolve2/open-math-agents/issues/163559"
+   ],
+   "reason": "Reported by @Maticfu (issue 163559), checked by the evening patrol: the OEIS entry recorded both counterexamples in 2019 (a(17) = 11071, which is 4 mod 7; a(23) = 78008, divisible by 8). The disproof on main formalizes an already known refutation, so the outcome is known."
   }
  },
  "reviewed": "2026-11-28"
