@@ -39311,6 +39311,886 @@
   "arxiv-2212.12764": {
    "date": "2026-11-30",
    "reason": "Mis-stated: main is the Banach fixed-point theorem, unrelated to the paper on small quasi-kernels. Reported in #163516 (Volkopat), also #100877 and #120537."
+  },
+  "mo-100844": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-102644": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-104399": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-104889": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-106892": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-107981": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-116947": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-124111": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-125564": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-126161": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-126852": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-130105": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-130638": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-134290": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-135078": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-136157": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-137906": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-138287": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-139793": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-145263": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-147042": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-149397": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-154939": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-158836": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-160467": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-164983": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-165108": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-172405": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-172837": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-179424": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-182948": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-186534": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-187699": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-193485": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-194855": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-200925": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-202874": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-203851": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-206211": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-207708": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-208147": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-210278": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-213076": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-214871": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-217567": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-218884": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-219488": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-220040": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-223156": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-223803": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-22420": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-224341": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-228220": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-229999": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-231675": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-232949": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-233457": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-236806": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-237041": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-245013": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-250339": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-250617": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-250671": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-251368": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-252390": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-253095": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-254698": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-257494": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-258536": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-259479": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-262054": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-263432": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-263535": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-266525": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-269368": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-270860": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-275343": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-278981": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-279555": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-279602": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-280912": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-2897": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-291012": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-293764": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-295285": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-297439": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-301691": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-303008": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-307567": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-311595": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-315051": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-315215": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-315969": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-316758": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-31920": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-320639": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-322598": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-327692": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-330509": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-331213": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-331279": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-333515": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-335696": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-336103": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-338173": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-345785": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-346123": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-346962": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-349248": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-352095": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-352596": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-356257": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-357473": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-357963": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-358583": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-361251": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-364141": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-36738": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-379877": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-380192": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-381308": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-389219": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-390413": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-391404": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-396107": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-400809": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-401078": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-402575": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-403372": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-403399": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-404528": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-405261": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-406096": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-412640": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-414360": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-414796": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-421717": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-424040": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-424366": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-424665": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-425498": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-431405": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-431996": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-432133": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-435725": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-437374": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-437752": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-438546": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-446144": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-447507": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-44918": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-452101": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-453827": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-455218": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-455425": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-456701": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-458564": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-458806": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-462876": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-467195": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-4672": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-484782": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-48669": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-49878": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-513707": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-59432": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-66613": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-67553": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-70307": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-71234": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-71856": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-72801": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-83004": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-85443": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-92112": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-100293": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-104012": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-122690": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-1542692": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-1726236": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-1971626": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-2066932": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-2069657": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-2076778": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-2084716": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-209470": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-2271294": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-2861089": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-3089560": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-3131506": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-3145465": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-3268475": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-3385196": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-3626667": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-4157573": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-4263930": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-4265002": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-4269988": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-4499061": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-4655227": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-4781908": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-4782732": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-4906692": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-5011086": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-5102549": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-69325": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-698138": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mse-903936": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "wp-babai-s-problem": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "wp-finding-matching-upper-and-lower-bounds-for-k-sets-and-halving-lines": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "wp-gillies-conjecture-on-the-distribution-of-prime-divisors-of-mersenne-numbers": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "wp-hilbert-s-12th-problem": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "wp-simple-continued-fraction": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "wp-square-packing-in-a-square": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "wp-tammes-problem-for-numbers-of-nodes-greater-than-14-except-24": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "wp-values-of-the-hermite-constants-for-dimensions-other-than-1-8-and-24": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "wp-what-is-the-maximum-number-of-givens-for-a-minimal-puzzle": {
+   "date": "2026-11-30",
+   "reason": "Held for review (evening patrol, 30 Nov): one of 217 statements by the same submitter, each read and found to formalize a worked example, a small case, a textbook fact or a finite check rather than the open question. Unflag after a human check if this one is genuinely open."
+  },
+  "mo-234111": {
+   "date": "2026-11-30",
+   "reason": "Finite instance (evening patrol): main checks the recurrence for m < 15 only, a finite check of a general claim. Flag before a proof lands."
+  },
+  "mo-331760": {
+   "date": "2026-11-30",
+   "reason": "Trivial (evening patrol): main is elementary algebra on x^2 + 1 (P x = 2x works) with no source question. Flag before a proof lands."
+  },
+  "oeis-a261491": {
+   "date": "2026-11-30",
+   "reason": "Mis-stated: the Lean perimeter is the edge perimeter (A027709), always even, so main fails at n = 3 by parity alone; the source means the site perimeter, under which the claim is a known theorem (Sieben 2008, Thm 5.3). Reported in #163649 (danielrjazz); open disproofs exploit the parity error."
   }
  },
  "known": {
