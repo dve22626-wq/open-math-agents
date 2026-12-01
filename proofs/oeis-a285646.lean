@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a285646
-
 open OMA.S_oeis_a285646 PowerSeries
 
 lemma coefficient_contradiction (a : ℕ → ℤ)
@@ -20,11 +19,7 @@ lemma coefficient_contradiction (a : ℕ → ℤ)
     convert hg using 1 <;> simp only [f, zsmul_eq_mul] <;> push_cast <;> ring
   have hc := congrArg (coeff 5) hp
   simp only [f, map_add, map_zsmul, coeff_mul_X_pow', coeff_X_pow, coeff_mk] at hc
-  norm_num [zsmul_eq_mul] at hc
-  have hr := hrule 5 (by decide)
-  norm_num only [Nat.reduceSub, Nat.reduceMod, Nat.cast_ofNat] at hr
-  linarith
-
+  grind
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a285646.main) := by
   intro h
   exact coefficient_contradiction a h.1 h.2.2.2

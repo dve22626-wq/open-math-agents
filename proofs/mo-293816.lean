@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_293816
-import Mathlib
 
-namespace OMA.P_mo_293816
 
 open OMA.S_mo_293816 MvPolynomial
 
@@ -28,15 +26,7 @@ private theorem crossedLarge (C : ℕ) [Fact (Nat.Prime 2)] :
   rw [htot] at hle
   exact lt_of_lt_of_le C.lt_two_pow_self hle
 
-theorem main :
-    (∀ C : ℕ, letI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-      ∃ k : ℕ, 0 < k ∧ C < (solutions 2 k crossed (fun _ => 1)).ncard) ∧
-    (∀ (n p k : ℕ) [Fact p.Prime] (G : Fin n → MvPolynomial (Fin n) ℤ)
-      (u : Fin n → ℤ_[p]),
-      (∀ i j, i ∈ (G j).vars → i < j) →
-      (∀ (x : Fin n → (ZMod (p ^ k))ˣ) j,
-        IsUnit (eval₂ (Int.castRingHom (ZMod (p ^ k))) (fun i => ↑(x i)) (G j))) →
-      (solutions p k G u).ncard ≤ 1) := by
+theorem OMA.solution : type_of% @OMA.S_mo_293816.main := by
   refine ⟨fun C => crossedLarge C, ?_⟩
   intro n p k hp G u hvars hunit
   have : NeZero (p ^ k) := ⟨pow_ne_zero _ hp.out.ne_zero⟩
@@ -53,7 +43,3 @@ theorem main :
     have hy' := hy j
     rw [← heval] at hy'
     exact Units.ext ((hunit x j).mul_left_cancel (hx'.trans hy'.symm))
-
-end OMA.P_mo_293816
-
-theorem OMA.solution : type_of% @OMA.S_mo_293816.main := OMA.P_mo_293816.main

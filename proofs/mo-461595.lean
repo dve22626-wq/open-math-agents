@@ -3,10 +3,7 @@ import Mathlib
 
 open OMA.S_mo_461595
 
-namespace Proof_mo_461595
-
-theorem main : ∀ q m : ℕ, 0 < q → 0 < m → (IK q m ↔
-    ∃ N : ℕ, 0 < N ∧ m ∣ N ∧ q.Coprime N ∧ Nat.ModEq N (q^N) 1) := by
+theorem OMA.solution : type_of% @OMA.S_mo_461595.main := by
   intro q m hq hm
   have ord (d e : ℕ) : orderOf (q : ZMod d) ∣ e ↔ Nat.ModEq d (q^e) 1 := by
     rw [orderOf_dvd_iff_pow_eq_one, ← ZMod.natCast_eq_natCast_iff]
@@ -38,6 +35,3 @@ theorem main : ∀ q m : ℕ, 0 < q → 0 < m → (IK q m ↔
         (Nat.pos_of_dvd_of_pos hk ht) ?_)
       exact (ord m N).2 (hpow.of_dvd hmN)
 
-end Proof_mo_461595
-
-theorem OMA.solution : type_of% @OMA.S_mo_461595.main := Proof_mo_461595.main

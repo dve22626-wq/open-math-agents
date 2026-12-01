@@ -16,10 +16,9 @@ noncomputable def hh : ℝ := Real.sqrt 3 / 2
 
 theorem hh_pos : 0 < hh := by unfold hh; positivity
 
-theorem hh_sq : hh ^ 2 = 3 / 4 := by
-  unfold hh
-  rw [div_pow, Real.sq_sqrt (by norm_num)]
-  norm_num
+theorem hh_sq : hh ^ 2 = 3 / 4 := by norm_num [hh, div_pow]
+
+theorem sc (a b : ℝ) : a - b = hh * (a / hh - b / hh) := by field_simp [hh_pos.ne']
 
 theorem same_floor (a b : ℝ) (h : ⌊a / hh⌋ = ⌊b / hh⌋) : (a - b) ^ 2 < 3 / 4 := by
   have ha1 := Int.floor_le (a / hh)
@@ -27,9 +26,7 @@ theorem same_floor (a b : ℝ) (h : ⌊a / hh⌋ = ⌊b / hh⌋) : (a - b) ^ 2 <
   have hb1 := Int.floor_le (b / hh)
   have hb2 := Int.lt_floor_add_one (b / hh)
   rw [h] at ha1 ha2
-  have hab : a - b = hh * (a / hh - b / hh) := by
-    field_simp [hh_pos.ne']
-  rw [hab, mul_pow, hh_sq]
+  rw [sc a b, mul_pow, hh_sq]
   have h1 : a / hh - b / hh < 1 := by linarith
   have h2 : -1 < a / hh - b / hh := by linarith
   nlinarith
@@ -40,16 +37,14 @@ theorem diff_floor (a b : ℝ) (hpar : Even ⌊a / hh⌋ ↔ Even ⌊b / hh⌋)
   have ha2 := Int.lt_floor_add_one (a / hh)
   have hb1 := Int.floor_le (b / hh)
   have hb2 := Int.lt_floor_add_one (b / hh)
-  have hab : a - b = hh * (a / hh - b / hh) := by
-    field_simp [hh_pos.ne']
-  rw [hab, mul_pow, hh_sq]
+  rw [sc a b, mul_pow, hh_sq]
   rw [Int.even_iff, Int.even_iff] at hpar
   have hcases : ⌊a / hh⌋ + 2 ≤ ⌊b / hh⌋ ∨ ⌊b / hh⌋ + 2 ≤ ⌊a / hh⌋ := by omega
   rcases hcases with hc | hc
-  · have hcR : ((⌊a / hh⌋ : ℤ) : ℝ) + 2 ≤ ((⌊b / hh⌋ : ℤ) : ℝ) := by exact_mod_cast hc
+  · have hcR : (⌊a / hh⌋ : ℝ) + 2 ≤ ⌊b / hh⌋ := by exact_mod_cast hc
     have h1 : a / hh - b / hh < -1 := by linarith
     nlinarith
-  · have hcR : ((⌊b / hh⌋ : ℤ) : ℝ) + 2 ≤ ((⌊a / hh⌋ : ℤ) : ℝ) := by exact_mod_cast hc
+  · have hcR : (⌊b / hh⌋ : ℝ) + 2 ≤ ⌊a / hh⌋ := by exact_mod_cast hc
     have h1 : 1 < a / hh - b / hh := by linarith
     nlinarith
 
@@ -131,23 +126,24 @@ theorem indep : AffineIndependent ℝ pts := by
   obtain ⟨v, hv⟩ := hcol
   obtain ⟨r1, hr1⟩ := hv (!₂[1, 0]) (by simp)
   obtain ⟨r2, hr2⟩ := hv (!₂[1 / 2, hh]) (by simp)
-  have a0 := congrFun (congrArg (fun p : ℝ² => (p : Fin 2 → ℝ)) hr1) 0
-  have a1 := congrFun (congrArg (fun p : ℝ² => (p : Fin 2 → ℝ)) hr1) 1
-  have b1 := congrFun (congrArg (fun p : ℝ² => (p : Fin 2 → ℝ)) hr2) 1
+  have a0 := congrArg (· 0) hr1
+  have a1 := congrArg (· 1) hr1
+  have b1 := congrArg (· 1) hr2
   simp at a0 a1 b1
   have hv1 := a1.resolve_left (by intro h; simp [h] at a0)
   simp [hv1, hh_pos.ne'] at b1
 
 end OMA
 
+open OMA in
 theorem OMA.solution : type_of% @Erdos173.erdos_173.variants.equilateral_exception := by
-  refine ⟨OMA.col, ⟨OMA.pts, OMA.indep⟩, ?_, ?_, ?_⟩
-  · rw [OMA.dd.1, OMA.dd.2.1]
-  · rw [OMA.dd.2.1, dist_comm, OMA.dd.2.2]
+  refine ⟨col, ⟨pts, indep⟩, ?_, ?_, ?_⟩
+  · rw [dd.1, dd.2.1]
+  · rw [dd.2.1, dist_comm, dd.2.2]
   · rintro ⟨T', hcong, i, hi⟩
-    exact OMA.no_three _ _ _
-      (OMA.col_eq _ _ ((hi 0).trans (hi 1).symm))
-      (OMA.col_eq _ _ ((hi 1).trans (hi 2).symm))
-      (OMA.vertical _ _ _ ((hcong.dist_eq 0 1).trans OMA.dd.1)
-        ((hcong.dist_eq 1 2).trans OMA.dd.2.1) ((hcong.dist_eq 0 2).trans OMA.dd.2.2))
+    exact no_three _ _ _
+      (col_eq _ _ ((hi 0).trans (hi 1).symm))
+      (col_eq _ _ ((hi 1).trans (hi 2).symm))
+      (vertical _ _ _ ((hcong.dist_eq 0 1).trans dd.1)
+        ((hcong.dist_eq 1 2).trans dd.2.1) ((hcong.dist_eq 0 2).trans dd.2.2))
 

@@ -4,6 +4,14 @@
 # Needs: GH_TOKEN REPO RUN_URL RUN_ID RUN_ATTEMPT HEAD_SHA [OMA_SITE]; the current directory holds artifact/ (the run's
 # verdict artifact) and base/ (main, with tools/ and data/).
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/gh_get.sh"
+if [[ -r base/tools/merger_spacing.sh ]]; then
+  source base/tools/merger_spacing.sh
+elif [[ ${OMA_WRITER_SPACING:-} == 1 ]]; then
+  exit 1
+else
+  writer_api_merge() { gh "$@"; }
+fi
 T0=$(date +%s); TL=""; tick() { TL="$TL $1=$(( $(date +%s) - T0 ))"; }
 trap 'tick end; echo "Tphases=${TL# }"' EXIT
 # Comments and labels go through REST: the GraphQL budget of GITHUB_TOKEN (about 1,000 points an hour for the whole
@@ -36,13 +44,20 @@ release_rejected_turn() {
 }
 if release_rejected_turn; then tick nonwriter; fi
 tick pr
+read_pr_rest() {
+  gh_get "repos/$REPO/pulls/$PR" pr.json '
+    type == "object" and
+    (.state == "closed" or
+     (.state == "open" and (.base.ref | type == "string" and length > 0) and
+      (.head.sha | type == "string" and test("^[0-9a-f]{40}$"))))'
+}
 read_pr() {
   if [[ -n ${GITHUB_WORKSPACE:-} && -r "$GITHUB_WORKSPACE/base/.github/merger-pr-reads" ]]; then
     source base/tools/merger_step_read.sh
     source base/tools/merger_pr_read.sh
-    read_current_review_pr
+    read_current_review_pr read_pr_rest
   else
-    gh api "repos/$REPO/pulls/$PR" > pr.json
+    read_pr_rest
   fi
 }
 # A deleted pull request (its author's account removed or flagged: #81694 and #104222-#106105 on 30 Nov) answers
@@ -104,7 +119,9 @@ json.dump([{"filename": r[-1], "status": st.get(r[0][0], r[0])} for r in rows], 
   git -C base rev-parse FETCH_HEAD^1 > mergebase.txt   # main as GitHub merged it (parent shas kept: later fetches move FETCH_HEAD)
   GITREF=1
 else
-  gh api "repos/$REPO/pulls/$PR/files" > files.json
+  gh_get "repos/$REPO/pulls/$PR/files" files.json '
+    type == "array" and all(.[]; type == "object" and
+    (.filename | type == "string") and (.status | type == "string"))'
 fi
 tick refs; python3 -I - <<'PY' > decision.txt
 import json, re
@@ -150,19 +167,49 @@ prerequisite_of() {  # the file a proof of $PID waits for: its step's reduction,
 # 29 Nov 21:25, merged 30 Nov 08:58), so it is never used. No API here reads base: the slots share it, and its
 # FETCH_HEAD can be another slot's fetch (two good PRs were closed that way on 30 Nov).
 # Prints "absent", or "at <ISO time>"; fails on any doubt (an error, an odd answer, no merged pull request).
+# Resolve the oldest commit from live main on each call. The merged time tied
+# to that exact commit can be reused across worker slots on the same runner.
 prerequisite_reached() {
-  local first n at
-  read -r n first < <(timeout 20 gh api "repos/$REPO/commits?sha=main&path=$PREREQ&per_page=100" \
+  local first n at history cache_dir cache_key="" cache_file="" c_repo c_prereq c_first cached tmp
+  history=$(timeout 20 gh api "repos/$REPO/commits?sha=main&path=$PREREQ&per_page=100" \
     --jq 'if type == "array" then "\(length) \(if length > 0 then last.sha else "-" end)" else empty end' 2>/dev/null) || return 1
-  [[ $n =~ ^[0-9]+$ ]] || return 1
-  if (( n == 0 )); then echo absent; return 0; fi
+  [[ $history != *$'\n'* ]] || return 1
+  read -r n first <<< "$history"
+  [[ $n =~ ^(0|[1-9][0-9]?)$ ]] || return 1  # a full page cannot establish the oldest commit
+  if (( n == 0 )); then [[ $first == - ]] || return 1; echo absent; return 0; fi
   [[ $first =~ ^[0-9a-f]{40}$ ]] || return 1
+
+  cache_dir="${OMA_PREREQ_CACHE:-${GITHUB_WORKSPACE:+${RUNNER_TEMP:+$RUNNER_TEMP/oma-prereq-merged}}}"
+  if [[ -n "$cache_dir" ]]; then
+    if command -v sha256sum >/dev/null 2>&1; then
+      read -r cache_key _ < <(printf '%s\0%s' "$REPO" "$PREREQ" | sha256sum) || cache_key=""
+    elif command -v shasum >/dev/null 2>&1; then
+      read -r cache_key _ < <(printf '%s\0%s' "$REPO" "$PREREQ" | shasum -a 256) || cache_key=""
+    fi
+    if [[ $cache_key =~ ^[0-9a-f]{64}$ ]]; then
+      cache_file="$cache_dir/$cache_key"
+      if [[ -r "$cache_file" ]] && IFS=$'\t' read -r c_repo c_prereq c_first cached < "$cache_file" 2>/dev/null; then
+        if [[ "$c_repo" == "$REPO" && "$c_prereq" == "$PREREQ" && "$c_first" == "$first" &&
+              $cached =~ ^at\ [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]; then
+          echo "$cached"
+          return 0
+        fi
+      fi
+    fi
+  fi
   # Every pull request built on that commit is listed (proofs of its steps too): only the one titled with the
   # prerequisite's id is the one that brought it.
   at=$(timeout 20 gh api "repos/$REPO/commits/$first/pulls?per_page=100" 2>/dev/null |
     jq -r --arg id "$(basename "$PREREQ" .lean)" '[.[] | select(.merged_at != null and .base.ref == "main" and
       ((.title // "") | gsub("^\\s+|\\s+$"; "")) == $id) | .merged_at] | min // empty' 2>/dev/null) || return 1
-  [[ $at =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$ ]] || return 1
+  [[ $at =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || return 1
+  if [[ -n "$cache_file" ]] && mkdir -p "$cache_dir" 2>/dev/null &&
+     tmp=$(mktemp "$cache_file.tmp.XXXXXX" 2>/dev/null); then
+    if ! printf '%s\t%s\t%s\tat %s\n' "$REPO" "$PREREQ" "$first" "$at" 2>/dev/null > "$tmp" ||
+       ! mv -f "$tmp" "$cache_file" 2>/dev/null; then
+      rm -f "$tmp" 2>/dev/null || true
+    fi
+  fi
   echo "at $at"
 }
 filed_before_prerequisite() {  # $1 = rejected (a missing prerequisite counts) or accepted (it must have been merged)
@@ -228,11 +275,36 @@ trusted_lint() {
 # Defence in depth: re-run the linter from main (trusted code) on the exact file at the checked commit.
 # Its verdict on kind and polarity replaces whatever the untrusted artifact claimed.
 tick decide
+writer_admission_mode() {
+  local control="${GITHUB_WORKSPACE:-}/base/.github/merger-dedicated-writer" mode slots expiry width extra grant now
+  local slot=${PWD##*/work_}
+  [[ -n ${OMA_ORDER_TICKET:-} && -n ${OMA_ORDER_ROW:-} && -n ${GITHUB_WORKSPACE:-} &&
+     ${OMA_ORDER_MODE:-off} == use && $slot =~ ^[1-9][0-9]*$ && -r $control ]] || return 1
+  read -r mode slots expiry width extra < "$control" || return 1
+  now=${EPOCHSECONDS:-$(date -u +%s)}
+  [[ $slots =~ ^[1-9][0-9]?$ && $expiry =~ ^[1-9][0-9]{9}$ && -z $extra ]] &&
+    (( slot <= slots && now < expiry )) || return 1
+  case "$mode" in
+    shadow) [[ -z $width ]] || return 1 ;;
+    use)
+      [[ ${OMA_DEDICATED_WRITER_STORE:-} == 1 && ${width:-32} =~ ^(32|48|64)$ ]] &&
+        read -r grant < "$GITHUB_WORKSPACE/writer-publisher-ready" &&
+        [[ $grant =~ ^[1-9][0-9]{9}$ ]] && (( now < grant )) || return 1 ;;
+    *) return 1 ;;
+  esac
+  printf "%s\n" "$mode"
+}
+WRITER_ADMISSION=""
 if [ "$VERDICT" = "accepted" ]; then
+  WRITER_ADMISSION=$(writer_admission_mode) || WRITER_ADMISSION=""
   # main moves every few seconds (merges): lint against its latest statements, reductions and catalogue, so a proof of a
   # problem whose statement was merged minutes ago is not refused for a missing statement
-  git -C base fetch -q --depth 1 origin main 2>/dev/null && git -C base checkout -q FETCH_HEAD -- statements reductions data 2>/dev/null || true
-  git -C base checkout -q FETCH_HEAD -- content/proposals 2>/dev/null || true  # accepted community proposals wait for statements
+  lint_base_ready=0
+  git -C base fetch -q --depth 1 origin main 2>/dev/null &&
+    git -C base checkout -q FETCH_HEAD -- statements reductions data 2>/dev/null && lint_base_ready=1
+  if git -C base checkout -q FETCH_HEAD -- content/proposals 2>/dev/null && [[ -n $WRITER_ADMISSION ]] && (( lint_base_ready )); then
+    git -C base rev-parse --verify 'FETCH_HEAD^{commit}' > writer-lint-base || :
+  fi
   mkdir -p "base/$(dirname "$FPATH")"
   if [ "$MODE" = replace ]; then
     # Shortest-proof rule, re-checked here with trusted code: the proof on main right now against the checked one.
@@ -288,6 +360,48 @@ case "$VERDICT" in
       echo "waiting for an older checked writer on $FPATH"
       exit 1
     fi
+    if [[ ${OMA_DEDICATED_WRITER_STORE:-} == 1 &&
+          ( -e $GITHUB_WORKSPACE/writer-has-claims || -e $GITHUB_WORKSPACE/writer-block-main || $WRITER_ADMISSION == use ) ]]; then
+      # An unconfirmed offer may have committed. Keep the original row and
+      # its existing file turn until the publisher or ordinary retry settles it.
+      writer_state=$(python3 -I base/tools/writer_admission.py state "$PR" "$HEAD_SHA" "$FPATH") || exit 1
+      case "$writer_state" in
+        pending) touch writer-pending.flag; tick admissionpending; exit 0 ;;
+        merged) tick admissionmerged; exit 0 ;;
+        blocked) tick admissionblocked; exit 1 ;;
+        ordinary) ;;
+        *) exit 1 ;;
+      esac
+    fi
+    if [[ -n $WRITER_ADMISSION && $(writer_admission_mode) != "$WRITER_ADMISSION" && $WRITER_ADMISSION == use ]]; then
+      exit 1
+    fi
+    if [[ -n $WRITER_ADMISSION && $(writer_admission_mode) == "$WRITER_ADMISSION" ]] &&
+        jq -e '.draft == false' pr.json >/dev/null; then
+      if [[ $WRITER_ADMISSION == shadow ]]; then
+        if python3 -I base/tools/writer_admission.py inspect "$PWD" "$OMA_ORDER_ROW" "$PR" "$HEAD_SHA" \
+            "$FPATH" "$MODE" "${RELINT:-/tmp/relint.json}" >/dev/null; then
+          tick admissionshadow
+        else
+          tick admissiondeferred
+        fi
+      elif [[ -z ${OMA_WRITER_TURN:-} ]] || ! {
+        mkdir -p -- "${OMA_WRITER_TURN%/*}" && printf '%s\t%s\n' "$PR" "$FPATH" > "$OMA_WRITER_TURN.tmp" &&
+          mv -- "$OMA_WRITER_TURN.tmp" "$OMA_WRITER_TURN";
+      }; then
+        exit 1
+      else
+        status=$(python3 -I base/tools/writer_admission.py offer "$PWD" "$OMA_ORDER_ROW" "$PR" "$HEAD_SHA" \
+                   "$FPATH" "$MODE" "${RELINT:-/tmp/relint.json}" 128) || exit 1
+        case "$status" in
+          acknowledged|conflict) touch writer-pending.flag; tick admissionpending; exit 0 ;;
+          merged) tick admissionmerged; exit 0 ;;
+        closed|full) exit 1 ;;  # Keep the original row retryable while admission is paused.
+        retry) ;;      # This head was transferred to the ordinary review journal.
+          *) exit 1 ;;
+        esac
+      fi
+    fi
     # Everything Lean accepts is merged and credited at once (no human gate). A proof of an open problem shows
     # on the site as "proof accepted, statement being verified" until its formal statement is checked against
     # the original problem (content/open_review.json); a statement merged here is checked the same way.
@@ -322,7 +436,7 @@ case "$VERDICT" in
       fi
       if [ "$GMRC" = 3 ]; then exit 1; fi  # The original review row stays available after a deferred grouped push.
       if [ "$MERGED" = 0 ] && [ "$GMRC" != 2 ]; then
-      if [ "${REMERGE:-0}" = 0 ]; then comment "$MSG"; fi   # a merge retry does not repeat the verdict
+      if [[ ${OMA_WRITER_SPACING:-} != 1 && ${REMERGE:-0} == 0 ]]; then comment "$MSG"; fi
       # Many verdicts merge at once: GitHub refuses a merge when main moved a moment before ("Base branch
       # was modified"). That is a race, not a rejection: retry with a random pause, a few times.
       # GitHub never merges a draft: an accepted draft is marked ready first.
@@ -330,14 +444,39 @@ case "$VERDICT" in
         gh pr ready "$PR" --repo "$REPO" || true
       fi
       for TRY in 1 2 3 4 5 6 7 8; do
+        if [[ ${OMA_WRITER_SPACING:-} == 1 && -n ${OMA_ORDER_ROW:-} &&
+              -e ${OMA_ORDER_ROW%/*}/.graphql-merge/${OMA_ORDER_ROW##*/} ]]; then
+          HTTP_RC=0
+          OUT="$(writer_api_merge pr merge "$PR" --repo "$REPO" --squash --match-head-commit "$HEAD_SHA" 2>&1)" || HTTP_RC=$?
+          if [[ $HTTP_RC == 75 ]]; then exit 1; fi
+          if [[ $HTTP_RC == 0 ]]; then MERGED=1; break; fi
+          echo "merge attempt $TRY: $OUT"
+          break
+        fi
                 # REST first (its answer carries the merge commit and it spares the small GraphQL budget); when it answers
         # "Resource not accessible by integration", as it does for many of these pull requests, gh pr merge (GraphQL).
-        if OUT="$(gh api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=squash -f sha="$HEAD_SHA" 2>&1)"; then
+        HTTP_RC=0
+        if OUT="$(writer_api_merge api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=squash -f sha="$HEAD_SHA" 2>&1)"; then
           MERGED=1; MERGE_SHA="$(printf '%s' "$OUT" | jq -r '.sha // empty' 2>/dev/null || true)"; break
-        elif printf '%s' "$OUT" | grep -q "not accessible by integration" && OUT="$(gh pr merge "$PR" --repo "$REPO" --squash --match-head-commit "$HEAD_SHA" 2>&1)"; then
-          # the squash commit's sha from git (no API call; the REST answer can lag behind a GraphQL merge)
-          MERGE_SHA="$(git -C base fetch -q --depth 100 origin main 2>/dev/null && git -C base log -100 --format='%H %s' FETCH_HEAD | grep -m1 -E " \(#$PR\)\$" | cut -d' ' -f1 || true)"
-          MERGED=1; break
+        else HTTP_RC=$?; fi
+        if [[ $HTTP_RC == 75 ]]; then exit 1; fi
+        if printf '%s' "$OUT" | grep -q "not accessible by integration"; then
+          if [[ ${OMA_WRITER_SPACING:-} == 1 ]]; then
+            # The REST attempt consumed this window. Use the usual GraphQL
+            # fallback on the next exact review rather than repeating REST.
+            if [[ -n ${OMA_ORDER_ROW:-} ]] && mkdir -p "${OMA_ORDER_ROW%/*}/.graphql-merge"; then
+              touch "${OMA_ORDER_ROW%/*}/.graphql-merge/${OMA_ORDER_ROW##*/}"
+            fi
+            exit 1
+          fi
+          HTTP_RC=0
+          OUT="$(writer_api_merge pr merge "$PR" --repo "$REPO" --squash --match-head-commit "$HEAD_SHA" 2>&1)" || HTTP_RC=$?
+          if [[ $HTTP_RC == 75 ]]; then exit 1; fi
+          if [[ $HTTP_RC == 0 ]]; then
+            # GitHub's REST answer can lag behind a GraphQL merge.
+            MERGE_SHA="$(git -C base fetch -q --depth 100 origin main 2>/dev/null && git -C base log -100 --format='%H %s' FETCH_HEAD | grep -m1 -E " \(#$PR\)\$" | cut -d' ' -f1 || true)"
+            MERGED=1; break
+          fi
         fi
         echo "merge attempt $TRY: $OUT"
         echo "$OUT" | grep -qiE "base branch was modified|try the merge again|is not mergeable|still a draft|timeout|502|503" || break

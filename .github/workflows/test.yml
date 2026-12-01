@@ -11,6 +11,15 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    services:
+      writer-test-db:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: writer-test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd pg_isready --health-interval 3s --health-timeout 3s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,16 +38,37 @@ jobs:
         run: bash tests/test_merger_checkpoint.sh
       - name: Merger restart drain (bounded, stubborn workers killed, rows kept)
         run: bash tests/test_merger_restart.sh
+      - name: Group merge survives GitHub's failed ref update (fatal error in commit_refs)
+        run: bash tests/test_git_merge_commit_refs.sh
       - name: Backlog checkout reuse
         run: bash tests/test_backlog_checkout.sh
+      - name: Dedicated writer admission
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: ${{ job.services.writer-test-db.ports[5432] }}
+          PGUSER: postgres
+          PGPASSWORD: writer-test
+        run: |
+          for db in writer_admission writer_shadow writer_publish; do
+            createdb "$db"
+            psql -Xq -v ON_ERROR_STOP=1 -d "$db" -f supabase/pending-review/028_merger_handoff.sql
+          done
+          PGDATABASE=writer_admission OMA_TEST_HANDOFF_DB=1 python3 -I tests/test_writer_admission.py
+          PGDATABASE=writer_shadow OMA_TEST_HANDOFF_DB=1 bash tests/test_writer_admission_shadow.sh
+          PGDATABASE=writer_publish OMA_TEST_WRITER_LIFECYCLE_DB=1 python3 -I tests/test_writer_publish.py
+          bash tests/test_merger_spacing.sh
       - name: Credit retry recovery
-        run: python3 -I tests/test_credit_retries.py
+        run: python3 -I tests/test_credit_retries.py && python3 -I tests/test_writer_credit.py
       - name: Review report vote (listing, skip unchanged, write throttle) and proposal listing (all pages)
         run: python3 -I tests/test_review_vote.py && python3 -I tests/test_proposal_vote.py
       - name: Shortest-proof rule before compiling (prooflen, batch prepare); proofs filed early closed for good
         run: python3 -I tests/test_prooflen.py && bash tests/test_batch_prepare.sh && python3 -I tests/test_filed_early.py
+      - name: GitHub read retries and gone-PR detection
+        run: bash tests/test_gh_get.sh
       - name: Trusted review queue
         run: bash tests/test_merger_pick.sh && bash tests/test_merger_order.sh && bash tests/test_merger_redo.sh && bash tests/test_merger_workers.sh && bash tests/test_merger_batch_dispatch.sh && bash tests/test_merger_slot_sync.sh && bash tests/test_merger_resync.sh && bash tests/test_merger_slot_budget.sh && bash tests/test_merger_badrow.sh && bash tests/test_merger_spool.sh && bash tests/test_batch_census.sh && bash tests/test_batch_pick.sh && bash tests/test_batch_recovery.sh && bash tests/test_batch_lanes.sh && bash tests/test_batch_deadline.sh
+      - name: Shared batch proof discovery
+        run: bash tests/test_batch_discovery.sh && bash tests/test_batch_early.sh
       - name: Agent client (oma.sh) against a mock desk
         id: client
         run: bash tests/test_oma.sh
@@ -60,6 +90,8 @@ jobs:
         run: node --experimental-strip-types --test tests/step-refutations.test.mjs tests/step-escrow.test.mjs
       - name: Completed proof check discovery
         run: bash tests/test_poll_finished.sh && bash tests/test_pending_publish.sh && python3 -I tests/test_pending_index.py
+      - name: Sweeper of open pull requests whose file is already on main (dry run, shortest-proof rule, head re-check, limit)
+        run: python3 -I tests/test_sweep_dead.py
       - name: Type check and build (Cloudflare Workers, vinext)
         id: build
         run: node scripts/build_statements.mjs && node scripts/build_data.mjs && npx tsc --noEmit && npx vite build

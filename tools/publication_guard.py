@@ -21,14 +21,59 @@ def eligible_group(repo, commit, members, read, held):
     return result is not None and result.main == commit and len(result.current) == len(members)
 
 
-def github_state(repo, batch):
+def github_state(repo, batch, *, allow_missing=False):
     owner, name = repo.split('/')
     body = dict(query=query_for(member.pr for member in batch),
                 variables=dict(owner=owner, name=name))
     # Match the workflow's exported gh wrapper and installation budget.
-    output = subprocess.check_output(['bash', '-c', 'gh api graphql --input -'],
-                                     input=json.dumps(body), text=True, timeout=8)
-    return json.loads(output)
+    result = subprocess.run(['bash', '-c', 'gh api graphql --input -'], input=json.dumps(body),
+                            capture_output=True, text=True, timeout=8)
+    if result.returncode and not allow_missing:
+        result.check_returncode()
+    response = json.loads(result.stdout)
+    if result.returncode and not response.get('errors'):
+        result.check_returncode()
+    return response
+
+
+def planning_subset(repo, main, members, read, held):
+    """Identify rows to rebuild. A partial response never authorizes a push."""
+    if not 1 <= len(members) <= 64 or len({member.pr for member in members}) != len(members):
+        return None
+    eligible = []
+    try:
+        for start in range(0, len(members), 32):
+            chunk = members[start:start + 32]
+            response = read(chunk)
+            repository = response['data']['repository']
+            aliases = {f'p{member.pr}' for member in chunk}
+            missing = set()
+            for error in response.get('errors', []):
+                path = error.get('path')
+                if (error.get('type') != 'NOT_FOUND' or not isinstance(path, list) or len(path) != 2
+                        or path[0] != 'repository' or path[1] not in aliases or repository[path[1]] is not None):
+                    return None
+                missing.add(path[1])
+            visible = [member for member in chunk if f'p{member.pr}' not in missing]
+            result = validate(repo, dict(data=response['data']), visible)
+            if result is None or result.main != main:
+                return None
+            eligible.extend(member for member in visible
+                            if member.pr not in held and (member.pr, member.head) in result.current)
+    except (AttributeError, KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError):
+        return None
+    return eligible
+
+
+def eligible_chain(repo, main, members, read, held, deferred=None):
+    """Require complete positive evidence for every member of the rebuilt chain."""
+    eligible = planning_subset(repo, main, members, read, held)
+    if eligible is None:
+        return False
+    if deferred is not None:
+        confirmed = {(member.pr, member.head) for member in eligible}
+        deferred.extend(member for member in members if (member.pr, member.head) not in confirmed)
+    return len(eligible) == len(members)
 
 
 def hold_list(repo, commit):

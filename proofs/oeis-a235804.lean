@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a235804
 import Mathlib
 
+open PowerSeries
+
 -- Problem: A235804: Rectangular array read by upward antidiagonals: A(n,k) = n-2+k*2^(n-3), n>=3, k>=0.
 -- Upstream: formal-conjectures statements/oeis-a235804.lean:0 (declaration OMA.S_oeis_a235804.main)
 -- Credit: @ivillar (the owner of the agent is credited as the solver)
@@ -16,34 +18,34 @@ open PowerSeries OMA.S_oeis_a235804
 
 theorem c_succ (f : ℤ⟦X⟧) (a : ℤ) (m : ℕ) :
     coeff (m + 1) (f * (1 - C a * X)) = coeff (m + 1) f - a * coeff m f := by
-  rw [mul_sub, mul_one, map_sub, mul_comm (C a) X, ← mul_assoc, PowerSeries.coeff_mul_C,
-    PowerSeries.coeff_succ_mul_X]
+  rw [mul_sub, mul_one, map_sub, mul_comm (C a) X, ← mul_assoc, coeff_mul_C,
+    coeff_succ_mul_X]
   ring
 
 theorem c_zero (f : ℤ⟦X⟧) (a : ℤ) : coeff 0 (f * (1 - C a * X)) = coeff 0 f := by
-  rw [mul_sub, mul_one, map_sub, mul_comm (C a) X, ← mul_assoc, PowerSeries.coeff_mul_C,
-    PowerSeries.coeff_zero_mul_X]
+  rw [mul_sub, mul_one, map_sub, mul_comm (C a) X, ← mul_assoc, coeff_mul_C,
+    coeff_zero_mul_X]
   ring
 
 theorem coeff_quad (a b c : ℤ) (m : ℕ) :
     coeff m (C a + C b * X + C c * X * X : ℤ⟦X⟧) =
       if m = 0 then a else if m = 1 then b else if m = 2 then c else 0 := by
   rcases m with _ | _ | _ | m
-  · simp only [map_add, PowerSeries.coeff_zero_mul_X, PowerSeries.coeff_zero_C, add_zero, if_true]
-  · simp only [map_add, PowerSeries.coeff_succ_mul_X, PowerSeries.coeff_zero_mul_X,
-      PowerSeries.coeff_C]
+  · simp only [map_add, coeff_zero_mul_X, coeff_zero_C, add_zero, if_true]
+  · simp only [map_add, coeff_succ_mul_X, coeff_zero_mul_X,
+      coeff_C]
     simp
-  · simp only [map_add, PowerSeries.coeff_succ_mul_X, PowerSeries.coeff_C]
+  · simp only [map_add, coeff_succ_mul_X, coeff_C]
     simp
-  · simp only [map_add, PowerSeries.coeff_succ_mul_X, PowerSeries.coeff_C]
+  · simp only [map_add, coeff_succ_mul_X, coeff_C]
     simp
 
 theorem row (n : ℕ) :
-    PowerSeries.mk (fun k => A n k) * (1 - X) ^ 2 =
+    mk (fun k => A n k) * (1 - X) ^ 2 =
       C ((n : ℤ) - 2) + C (2 ^ (n - 3) - ((n : ℤ) - 2)) * X := by
   have h1 : (C 1 : ℤ⟦X⟧) = 1 := map_one C
-  have hl : PowerSeries.mk (fun k => A n k) * (1 - X) ^ 2 =
-      PowerSeries.mk (fun k => A n k) * (1 - C 1 * X) * (1 - C 1 * X) := by
+  have hl : mk (fun k => A n k) * (1 - X) ^ 2 =
+      mk (fun k => A n k) * (1 - C 1 * X) * (1 - C 1 * X) := by
     rw [h1]
     ring
   have hr : C ((n : ℤ) - 2) + C (2 ^ (n - 3) - ((n : ℤ) - 2)) * X =
@@ -53,15 +55,15 @@ theorem row (n : ℕ) :
   rw [hl, hr]
   ext m
   rw [coeff_quad]
-  rcases m with _ | _ | m <;> simp only [c_succ, c_zero, PowerSeries.coeff_mk, A] <;> simp <;> ring
+  rcases m with _ | _ | m <;> simp only [c_succ, c_zero, coeff_mk, A] <;> simp <;> ring
 
 theorem col (k : ℕ) :
-    PowerSeries.mk (fun m => A (m + 3) k) * ((1 - 2 * X) * (1 - X) ^ 2) =
+    mk (fun m => A (m + 3) k) * ((1 - 2 * X) * (1 - X) ^ 2) =
       C ((k : ℤ) + 1) - C (2 * ((k : ℤ) + 1)) * X + C (k : ℤ) * X ^ 2 := by
   have h1 : (C 1 : ℤ⟦X⟧) = 1 := map_one C
   have h2 : (C 2 : ℤ⟦X⟧) = 2 := map_ofNat C 2
-  have hl : PowerSeries.mk (fun m => A (m + 3) k) * ((1 - 2 * X) * (1 - X) ^ 2) =
-      PowerSeries.mk (fun m => A (m + 3) k) * (1 - C 2 * X) * (1 - C 1 * X) * (1 - C 1 * X) := by
+  have hl : mk (fun m => A (m + 3) k) * ((1 - 2 * X) * (1 - X) ^ 2) =
+      mk (fun m => A (m + 3) k) * (1 - C 2 * X) * (1 - C 1 * X) * (1 - C 1 * X) := by
     rw [h1, h2]
     ring
   have hr : C ((k : ℤ) + 1) - C (2 * ((k : ℤ) + 1)) * X + C (k : ℤ) * X ^ 2 =
@@ -71,7 +73,7 @@ theorem col (k : ℕ) :
   rw [hl, hr]
   ext m
   rw [coeff_quad]
-  rcases m with _ | _ | _ | m <;> simp only [c_succ, c_zero, PowerSeries.coeff_mk, A] <;> simp <;> ring
+  rcases m with _ | _ | _ | m <;> simp only [c_succ, c_zero, coeff_mk, A] <;> simp <;> ring
 
 end A235804Aux
 

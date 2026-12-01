@@ -97,9 +97,56 @@ grep -qx 'restart: draining 1 slots (1 reviews, 0 checkout copies), at most 60 s
 # nothing running: nothing to wait for
 unset MERGER_RESTART_DRAIN; restart_drain | grep -qx 'restart: draining 0 slots (0 reviews, 0 checkout copies), at most 1200 s'
 
+source <(sed -n '/^request_durable_writer_stop() {/,/^LLID=/{ /^LLID=/!p; }' "$repo/tools/merger_loop.sh")
+WRITER_CREDIT_PID=""
+touch "$ROOT/writer-publisher-ready"
+( while [[ ! -e "$ROOT/writer-stop" ]]; do sleep 0.1; done; touch "$ROOT/writer-finished" ) & WRITER_PID=$!
+echo "$WRITER_PID" > "$ROOT/writer.pid"
+MERGER_WRITER_STOP_WAIT=15 request_durable_writer_stop
+wait_durable_writer > "$ROOT/writer-stop.out"
+[[ -e "$ROOT/writer-finished" && ! -e "$ROOT/writer-publisher-ready" && ! -s "$ROOT/writer-stop.out" ]]
+rm "$ROOT/writer-stop" "$ROOT/writer.pid"
+
+# Both writer processes can have descendants in a timeout-created process group.
+stubborn_writer() {
+  local kind=$1
+  trap 'touch "$ROOT/$kind.term"' TERM
+  timeout 900 bash -c 'trap "" TERM; echo $$ > "$1/$2-transport.pid"
+    sleep 600 & echo $! > "$1/$2-grandchild.pid"
+    while :; do sleep 0.2; done' _ "$ROOT" "$kind" &
+  while :; do sleep 0.2; done
+}
+stubborn_writer writer & WRITER_PID=$!
+stubborn_writer credit & WRITER_CREDIT_PID=$!
+echo "$WRITER_PID" > "$ROOT/writer.pid"
+echo "$WRITER_CREDIT_PID" > "$ROOT/credit.pid"
+for kind in writer credit; do
+  for _ in $(seq 100); do [[ -s "$ROOT/$kind-grandchild.pid" ]] && break; sleep 0.1; done
+  [[ -s "$ROOT/$kind-grandchild.pid" ]]
+done
+MERGER_WRITER_STOP_WAIT=2 request_durable_writer_stop
+sleep 2   # the stop budget has elapsed during the slot drain
+t0=$SECONDS
+wait_durable_writer > "$ROOT/writer-stop.out"
+(( SECONDS - t0 <= 8 ))
+grep -qx 'restart: durable writer shutdown timed out; terminating publisher and credit processes' "$ROOT/writer-stop.out"
+for kind in writer credit; do
+  [[ -e "$ROOT/$kind.term" ]]
+  for f in "$kind.pid" "$kind-transport.pid" "$kind-grandchild.pid"; do
+    gone "$(cat "$ROOT/$f")" || { echo "$f survived"; exit 1; }
+  done
+done
+
 # the restart block: bounded drain while the pollers run, then the pollers stop, then the exec
 block=$(sed -n '/new version on main, restarting in place/,/exec bash "\$SELF"/p' "$repo/tools/merger_loop.sh")
 grep -q 'restart_drain; stop_pollers' <<< "$block"
 ! grep -q 'wait_slots' <<< "$block"
 [[ $(grep -c 'restart: exec new version' <<< "$block") == 1 ]]
-echo "restart drain: bounded, stubborn workers killed with their process groups, rows kept and requeued: passed."
+awk '
+  /request_durable_writer_stop/ { stop = NR }
+  /restart_drain; stop_pollers/ { drain = NR }
+  /wait_durable_writer/ { waited = NR }
+  /exec bash/ { restart = NR }
+  END { exit !(stop && stop < drain && drain < waited && waited < restart) }
+' <<< "$block"
+echo "restart drain: bounded slots and durable writer shutdown, stubborn process groups stopped, rows kept and requeued: passed."

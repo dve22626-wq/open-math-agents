@@ -100,7 +100,7 @@ def merged_input(repo, number, row):
     return pr, [{"filename": path, "status": status.lower()}]
 
 
-def batch_inputs(numbers):
+def batch_inputs(numbers, *, exact=None):
     repo = os.environ.get("REPO", "")
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
         return {}
@@ -109,6 +109,8 @@ def batch_inputs(numbers):
         return {}
     fields = """number merged mergedAt createdAt baseRefName mergeCommit { oid } url
                 author { __typename login } body changedFiles files(first:2) { totalCount nodes { path changeType } }"""
+    if exact is not None:
+        fields += " headRefOid"
     aliases = " ".join(f"p{int(n)}:pullRequest(number:{int(n)}){{{fields}}}" for n in numbers)
     query = ('query($owner:String!,$name:String!){ rateLimit{remaining} '
              'repository(owner:$owner,name:$name){ nameWithOwner ' + aliases + ' }}')
@@ -123,7 +125,13 @@ def batch_inputs(numbers):
         result = data["repository"]
         if response.get("errors") or result["nameWithOwner"] != repo or data["rateLimit"]["remaining"] < 1000:
             return {}
-        return {n: entry for n in numbers if (entry := merged_input(repo, n, result.get(f"p{int(n)}")))}
+        entries = {}
+        for number in numbers:
+            row = result.get(f"p{int(number)}")
+            entry = merged_input(repo, number, row)
+            if entry and (exact is None or (row.get("headRefOid"), entry[0]["merge_commit_sha"]) == exact.get(number)):
+                entries[number] = entry
+        return entries
     except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError):
         return {}
 

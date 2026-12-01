@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_157561
-import Mathlib
 
-namespace OMA.P157561
 
 open OMA.S_mo_157561
 open MeasureTheory ProbabilityTheory
@@ -29,8 +27,7 @@ private theorem marginal (v : ℝ≥0) :
   have z := congrFun he 0
   norm_num [F, clip] at z
 
-theorem main : ∃ v : Fin 2 → Fin 2 → ℝ, sample v = 1 ∧ (sample v).PosDef ∧
-    ∀ S : Matrix (Fin 2) (Fin 2) ℝ, S.PosDef → gamma S ≠ sample v := by
+theorem OMA.solution : type_of% @OMA.S_mo_157561.main := by
   let v : Fin 2 → Fin 2 → ℝ := ![![1,1], ![1,-1]]
   have hs : sample v = 1 := by
     ext i j
@@ -47,7 +44,3 @@ theorem main : ∃ v : Fin 2 → Fin 2 → ℝ, sample v = 1 ∧ (sample v).PosD
   rw [hm.map_eq] at hmap
   apply marginal (S 0 0).toNNReal
   simpa using hmap.trans he
-
-end OMA.P157561
-
-theorem OMA.solution : type_of% @OMA.S_mo_157561.main := OMA.P157561.main

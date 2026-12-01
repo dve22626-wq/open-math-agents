@@ -1,12 +1,7 @@
 import OMAStatements.S_mo_454834
-import Mathlib
 
-namespace Mo454834Proof
 
-theorem main :
-    ∀ a b c d : ℝ, a * d - b * c = 1 →
-      Real.sqrt ((c ^ 2 + d ^ 2) / (a ^ 2 + b ^ 2)) *
-        ‖((a : ℂ) * Complex.I + b) / ((c : ℂ) * Complex.I + d)‖ = 1 := by
+theorem OMA.solution : type_of% @OMA.S_mo_454834.main := by
   intro a b c d h
   have hab : 0 < a ^ 2 + b ^ 2 := by
     by_contra! hxab
@@ -23,7 +18,3 @@ theorem main :
     rw [add_comm, Complex.norm_add_mul_I, add_comm]
   rw [norm_div, rowNorm, rowNorm, Real.sqrt_div hcd.le]
   field_simp [(Real.sqrt_pos.2 hab).ne', (Real.sqrt_pos.2 hcd).ne']
-
-end Mo454834Proof
-
-theorem OMA.solution : type_of% @OMA.S_mo_454834.main := Mo454834Proof.main

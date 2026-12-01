@@ -1,14 +1,9 @@
 import OMAStatements.S_mo_206340
-import Mathlib
 
 open OMA.S_mo_206340
 
-namespace Proof_mo_206340
 
-theorem main : ∀ (K : Type*) [Field K] (d : ℕ) (S T : Finset K),
-    Module.finrank K (LinearMap.ker (conditions K d S T)) =
-      d + 1 - (rows K d S T).rank ∧
-    d + 1 - (S.card + T.card) ≤ Module.finrank K (LinearMap.ker (conditions K d S T)) := by
+theorem OMA.solution : type_of% @OMA.S_mo_206340.main := by
   intro K _ d S T
   classical
   let b := Polynomial.degreeLT.basis K (d+1)
@@ -30,7 +25,3 @@ theorem main : ∀ (K : Type*) [Field K] (d : ℕ) (S T : Finset K),
   simp at bound
   change Module.finrank K (LinearMap.ker L) = _ ∧ _ ≤ Module.finrank K (LinearMap.ker L)
   omega
-
-end Proof_mo_206340
-
-theorem OMA.solution : type_of% @OMA.S_mo_206340.main := Proof_mo_206340.main

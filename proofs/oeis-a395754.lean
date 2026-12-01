@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a395754
-
 open OMA.S_oeis_a395754 UniqueFactorizationMonoid
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a395754.main := by
@@ -13,4 +12,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a395754.main := by
     have := ((dvd_radical_iff_of_irreducible Nat.prime_two.prime.irreducible ht).2 hd).trans h
     obtain ⟨j, hj⟩ := ho
     omega
-  exact (exclude (k + 1) (by omega) h₁) (by have := exclude k hpos.ne' h₀; omega)
+  grind

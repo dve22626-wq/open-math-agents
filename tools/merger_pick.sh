@@ -58,14 +58,42 @@ review_coalescing_mode() {
   fi
 }
 
+# Hints avoid repeated dispatch. A worker independently reads the exact store
+# state before reviewing a legacy row whose title cannot identify its PR.
+declare -A DURABLE_WRITER_HEADS=() DURABLE_WRITER_RUNS=()
+load_durable_writer_hints() {
+  DURABLE_WRITER_HEADS=(); DURABLE_WRITER_RUNS=()
+  local head run
+  while IFS=$'\t' read -r head run; do
+    if [[ $head =~ ^[1-9][0-9]{0,8}\.[0-9a-f]{40}$ && $run =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*\.[1-9][0-9]*$ ]]; then
+      DURABLE_WRITER_HEADS[$head]=1
+      DURABLE_WRITER_RUNS[$run]=${head#*.}
+    fi
+  done < "$ROOT/writer-pending.tsv"
+  return 0
+}
+
 # Select one queue row without dispatching a second green check for a busy PR revision.
 # QL[QI:] stays checkpointable. Only the selected row advances past the cursor.
 pick_merger_row() {
   local pos index row id sha attempt url updated conclusion title mode number active
-  local limit=$(( QI + 2 * SLOTS + 1 + ${#HELD_BATCH_ROWS[@]} ))
+  local limit=$(( QI + 2 * SLOTS + 1 + ${#HELD_BATCH_ROWS[@]} + ${#DURABLE_WRITER_HEADS[@]} ))
   for ((pos=QI; pos<${#QL[@]} && pos<limit; pos++)); do
     IFS=$'\t' read -r id sha attempt url updated conclusion title mode <<< "${QL[pos]}"
     PICKED_HEAD=""; PICKED_SETTLED=0
+    if (( ${#DURABLE_WRITER_HEADS[@]} )) && [[ $sha =~ ^[0-9a-f]{40}$ && $id =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ &&
+         $attempt =~ ^[1-9][0-9]*$ ]]; then
+      [[ ${DURABLE_WRITER_RUNS[$id.$attempt]:-} != "$sha" ]] || continue
+      if [[ -z $mode && $id =~ ^[0-9]+$ && $title =~ ^check-proof\ \#([1-9][0-9]{0,8})$ ]]; then
+        number=${BASH_REMATCH[1]}
+        [[ -z ${DURABLE_WRITER_HEADS[$number.$sha]:-} ]] || continue
+      elif [[ $mode == batch && $title =~ ^batch\ \#([1-9][0-9]{0,8})$ ]]; then
+        number=${BASH_REMATCH[1]}
+        if [[ $id == "b$number-${sha:0:12}" || $id =~ ^b$number-${sha:0:12}-r[1-9][0-9]*$ ]]; then
+          [[ -z ${DURABLE_WRITER_HEADS[$number.$sha]:-} ]] || continue
+        fi
+      fi
+    fi
     if [[ $mode == batch && $conclusion == failure && -n $id && ${HELD_BATCH_ROWS[$id]:-} == "${QL[pos]}" ]]; then
       number=${title#batch #}
       [[ -f "$ROOT/done/pr.$number.$sha" ]] || continue

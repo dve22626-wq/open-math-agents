@@ -12,9 +12,9 @@ on:
   workflow_dispatch:
     inputs:
       early_shard:
-        description: "Prepare shard 0 while the census runs"
+        description: "Try provisional shard 0 checks while the census runs"
         type: boolean
-        default: false
+        default: true
   push:
     branches: [main]
     paths: [".github/workflows/batch-check.yml"]
@@ -43,6 +43,7 @@ jobs:
           REPO: ${{ github.repository }}
           OUT: ${{ runner.temp }}/bcensus
           MAX_SHARDS: "96"
+          CENSUS_DISCOVERY_BUDGET: "420"
         run: bash tools/batch_census.sh
       - uses: actions/upload-artifact@v4
         with:
@@ -104,14 +105,27 @@ jobs:
             /mnt/oma/fc/.lake
           key: lean-mnt-v1-${{ steps.fc.outputs.commit }}
           fail-on-cache-miss: true   # the prebuilt tree (warm-lean-cache.yml) or nothing: check-proof covers the gap
+      - uses: actions/cache/restore@v4
+        id: pinned_cache
+        continue-on-error: true
+        with:
+          path: /mnt/oma/fc-pinned-build
+          key: lean-pinned-v1-${{ runner.arch }}-${{ steps.fc.outputs.commit }}-${{ hashFiles('tools/lean_warm_modules.txt') }}
+      - name: Stage trusted pinned builds
+        if: steps.pinned_cache.outputs.cache-hit == 'true'
+        continue-on-error: true
+        run: cp -a /mnt/oma/fc-pinned-build/. "$OMA_FC/.lake/build/"
       - uses: actions/download-artifact@v4
-        id: census_artifact
-        continue-on-error: ${{ github.job == 'early' }}
         with:
           name: bcensus
           path: /mnt/oma/census
+      - uses: actions/download-artifact@v4
+        if: matrix.shard == 0 && (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.early_shard)))
+        continue-on-error: true
+        with:
+          name: shard-0-provisional
+          path: /mnt/oma/early-results
       - name: What is already answered
-        if: steps.census_artifact.outcome == 'success'
         run: |
           cp /mnt/oma/census/done.tsv "$BC/"
           if [ -f /mnt/oma/census/rejection-gaps.tsv ]; then
@@ -134,8 +148,6 @@ jobs:
           wc -l < "$BC/verdicts.jsonl" > "$BC/published.count"
           echo "$(wc -l < "$BC/done.tsv") heads answered, $(wc -l < "$BC/rej.tsv") rejected by check-proof, $(wc -l < "$BC/verdicts.jsonl") verdicts to publish again"
       - name: Start the worker
-        id: start
-        if: steps.census_artifact.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -144,7 +156,6 @@ jobs:
           export BATCH_DEADLINE=$(( $(date -u +%s) + 45 * 60 ))
           nohup setsid bash "$BC/batch_check.sh" worker > "$BC/worker.log" 2>&1 < /dev/null &
           echo "BV_STARTED=1" >> "$GITHUB_ENV"
-          echo "started=yes" >> "$GITHUB_OUTPUT"
           sleep 5; cat "$BC/worker.log"
       - name: Publish 1
         if: env.BV_STARTED == '1'
@@ -1157,24 +1168,95 @@ jobs:
           overwrite: true
           retention-days: 7
   early:
-    # Admit one worker alongside the census. It can prepare its sandbox and restore
-    # Lean while the census is queued. No artifact means no worker or shard upload.
-    if: github.event_name == 'workflow_dispatch' && inputs.early_shard
+    # One optional runner. Only the ordinary shard can publish bv-0, and it
+    # never waits for this job.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.early_shard))
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 20
+    continue-on-error: true
     strategy:
       matrix:
         shard: [0]
-    outputs:
-      started: ${{ steps.start.outputs.started }}
     env: *batch_env
-    steps: *batch_steps
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false   # no token on disk: the worker reads public refs anonymously
+          sparse-checkout: |
+            tools
+            data
+            reductions
+            statements
+      - name: Sandbox (bubblewrap) and work directory
+        run: |
+          sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
+          command -v bwrap > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap > /dev/null; }
+          # Ubuntu 24.04 confines unprivileged user namespaces with AppArmor; bubblewrap needs them
+          sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          bwrap --unshare-all --die-with-parent --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib \
+            --symlink usr/lib64 /lib64 --proc /proc --dev /dev --tmpfs /tmp /usr/bin/true
+          # the worker runs from a copy: the checkout is refreshed to the newest main while it runs
+          mkdir -p "$BC" && cp tools/batch_check.sh "$BC/batch_check.sh"
+      - name: Pinned formal-conjectures
+        id: fc
+        run: |
+          C=$(python3 -I -c 'import json;print(json.load(open("data/catalog.json"))["meta"]["upstreamCommit"])')
+          echo "commit=$C" >> "$GITHUB_OUTPUT"
+          git init -q "$OMA_FC" && cd "$OMA_FC"
+          git remote add origin https://github.com/google-deepmind/formal-conjectures
+          git fetch -q --depth 1 origin "$C" && git checkout -q FETCH_HEAD
+      - uses: actions/cache/restore@v4
+        id: cache
+        with:
+          path: |
+            /mnt/oma/elan
+            /mnt/oma/fc/.lake
+          key: lean-mnt-v1-${{ steps.fc.outputs.commit }}
+          fail-on-cache-miss: true   # the prebuilt tree (warm-lean-cache.yml) or nothing: check-proof covers the gap
+      - uses: actions/cache/restore@v4
+        id: pinned_cache
+        continue-on-error: true
+        with:
+          path: /mnt/oma/fc-pinned-build
+          key: lean-pinned-v1-${{ runner.arch }}-${{ steps.fc.outputs.commit }}-${{ hashFiles('tools/lean_warm_modules.txt') }}
+      - name: Stage trusted pinned builds
+        if: steps.pinned_cache.outputs.cache-hit == 'true'
+        continue-on-error: true
+        run: cp -a /mnt/oma/fc-pinned-build/. "$OMA_FC/.lake/build/"
+      - name: Read the previous trusted census and shard receipts
+        id: seed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OUT: /mnt/oma/early-seed
+          CENSUS_ARTIFACT_BUDGET: "90"
+        run: |
+          if timeout -k 5 90 bash tools/batch_census.sh --early-seed; then
+            echo "ready=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "No usable prior census and shard receipts"
+          fi
+      - name: Check provisional proofs
+        if: steps.seed.outputs.ready == 'yes'
+        run: |
+          export WS="$GITHUB_WORKSPACE"
+          export BATCH_DEADLINE=$(( $(date -u +%s) + 420 ))
+          rc=0
+          timeout -k 15 420 bash "$BC/batch_check.sh" early /mnt/oma/early-seed /mnt/oma/provisional || rc=$?
+          if [ "$rc" -ne 0 ] && [ "$rc" -ne 124 ]; then exit "$rc"; fi
+      - uses: actions/upload-artifact@v4
+        if: steps.seed.outputs.ready == 'yes'
+        with:
+          name: shard-0-provisional
+          path: /mnt/oma/provisional/
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 1
   fallback:
-    # A miss releases its runner. The usual worker uses the current census after it
-    # succeeds. Once the early worker starts, only it can publish this shard.
     name: check (${{ matrix.shard }})
-    needs: [census, early]
-    if: ${{ always() && !cancelled() && needs.census.result == 'success' && needs.early.outputs.started != 'yes' }}
+    needs: census
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:

@@ -85,8 +85,9 @@ class GroupCommitsTest(unittest.TestCase):
         config = (writer / ".git/config").read_bytes()
         # Run the production leader and its result publication, with only the
         # remote and the spool redirected to this private fixture.
-        functions = (ROOT / "tools/git_merge.sh").read_text().split("try_group_build() {", 1)[1]
-        functions = "try_group_build() {" + functions.split("\nfor ROUND in ", 1)[0]
+        source = (ROOT / "tools/git_merge.sh").read_text()
+        ref_retry = source[source.index("REFS_FAIL="):source.index("\nmerge_alone()")]
+        functions = ref_retry + source[source.index("\ntry_group_build()"):source.index("\nfor (( ROUND=")]
         functions = functions.replace("/tmp/oma-last-group-push", '"$GITHUB_WORKSPACE/last-group-push"')
         work = root / "work_1"
         work.mkdir()

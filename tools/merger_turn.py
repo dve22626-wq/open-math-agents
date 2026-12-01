@@ -70,6 +70,50 @@ def saved_writer_turns(directory):
         yield item.name, int(match[1]), match[2]
 
 
+def writer_blockers(root, order_directory, waiting):
+    """Read live and recovered ordinary reviews before a publisher push."""
+    turns = {key: (number, path) for key, number, path in saved_writer_turns(root / 'writer-turns')}
+    pending_runs = {f"{fields[0]}.{fields[2]}" for item in waiting
+                    if (fields := item['queue_row'].split('\t'))}
+    paths = {key: turn for key, turn in turns.items() if key not in pending_runs}
+    resolved = set(pending_runs)
+    for lease in order_directory.glob('*.lock'):
+        try:
+            key = Path(str(lease) + '.row').read_text().strip()
+            if key not in pending_runs:
+                path = Path(str(lease) + '.path')
+                if path.is_file():
+                    known = path.read_text().strip()
+                    if known == 'none':
+                        resolved.add(key)
+                        continue
+                else:
+                    known = turns.get(key, (0, ''))[1]
+                number = root / 'review-rows' / '.pr' / key
+                paths[key] = (int(number.read_text()) if number.is_file() else turns.get(key, (0, ''))[0], known)
+                resolved.add(key)
+        except FileNotFoundError:
+            if lease.exists():
+                paths[lease.name] = (0, '')
+    for raw_key, row in saved_rows(root / 'review-rows').items():
+        key = raw_key.decode('ascii')
+        if key in resolved or key in paths:
+            continue
+        fields = row.decode('utf-8').split('\t')
+        if fields[5] == 'success':
+            number = root / 'review-rows' / '.pr' / key
+            try:
+                paths[key] = (int(number.read_text()), '')
+            except FileNotFoundError:
+                title = re.fullmatch(r'(?:batch|check-proof) #([1-9][0-9]{0,8})', fields[6])
+                paths[key] = (int(title[1]) if title else 0, '')
+    return list(paths.values())
+
+
+def writer_turn_clear(paths, number, path):
+    return not any((not known or known == path) and (not older or older < number) for older, known in paths)
+
+
 def restore_writer_turns(source, directory):
     records = [line.split('\t') for line in source.read_text().splitlines()]
     if not records:
@@ -117,9 +161,12 @@ def recover(root, now, active):
     # Keep the row until an attempt finishes; a crash at any point can replay it.
     directory = root / "review-rows"
     eligible = []
+    pending = set()
+    if os.environ.get('OMA_DEDICATED_WRITER_STORE') == '1':
+        pending = {line.split('\t', 1)[1] for line in (root / 'writer-pending.tsv').read_text().splitlines()}
     for key, row in saved_rows(directory).items():
         name = key.decode("ascii")
-        if name in active:
+        if name in active or name in pending:
             continue
         item = directory / name
         # The run title is a scheduling hint. Only the worker that resolves the

@@ -1,5 +1,7 @@
 import OMAStatements.S_arxiv_2410_17681
 import Mathlib
+-- arxiv-2410.17681: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 /-!
 # An exact two-mode counterexample to the Bessel–Fejér kernel conjecture
@@ -123,59 +125,6 @@ private lemma integral_beta_monomial {s d : ℝ} (hs : 0 < s) (hd : 0 < d)
     Real.rpow_add ht.1, Real.rpow_natCast, mul_pow]
   ring
 
-theorem kummer_eq_betaIntegral {s c : ℝ} (hs : 0 < s) (hsc : s < c) (x : ℝ) :
-    kummer s c x = Real.Gamma c / (Real.Gamma s * Real.Gamma (c-s)) *
-      ∫ t in (0:ℝ)..1, Real.exp (x*t) * t^(s-1) * (1-t)^(c-s-1) := by
-  let w : ℝ → ℝ := fun t => t^(s-1) * (1-t)^(c-s-1)
-  let F : ℕ → ℝ → ℝ := fun n t => (x*t)^n / (n.factorial:ℝ) * w t
-  let b : ℕ → ℝ → ℝ := fun n t => |x|^n / (n.factorial:ℝ) * w t
-  have hc : 0 < c := lt_trans hs hsc
-  have hd : 0 < c-s := sub_pos.mpr hsc
-  have hw := intervalIntegrable_beta hs hd
-  have hexp (z : ℝ) : HasSum (fun n : ℕ => z^n / (n.factorial:ℝ)) (Real.exp z) := by
-    simpa only [← Real.exp_eq_exp_ℝ] using NormedSpace.expSeries_div_hasSum_exp z
-  have hb (t : ℝ) : HasSum (fun n => b n t) (Real.exp |x| * w t) :=
-    (hexp |x|).mul_right (w t)
-  have hsum : HasSum (fun n => ∫ t in (0:ℝ)..1, F n t)
-      (∫ t in (0:ℝ)..1, Real.exp (x*t) * w t) := by
-    apply intervalIntegral.hasSum_integral_of_dominated_convergence b
-    · intro n
-      apply Measurable.aestronglyMeasurable
-      dsimp [F, w]
-      fun_prop
-    · intro n
-      filter_upwards [] with t ht
-      rw [Set.uIoc_of_le zero_le_one] at ht
-      have hw0 : 0 ≤ w t := mul_nonneg
-        (Real.rpow_nonneg ht.1.le _) (Real.rpow_nonneg (sub_nonneg.mpr ht.2) _)
-      dsimp [F, b]
-      rw [abs_mul, abs_div, abs_pow, abs_of_nonneg (show (0:ℝ) ≤ (n.factorial:ℝ) from Nat.cast_nonneg _),
-        abs_of_nonneg hw0]
-      apply mul_le_mul_of_nonneg_right _ hw0
-      apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg _)
-      apply pow_le_pow_left₀ (abs_nonneg _) _
-      rw [abs_mul, abs_of_pos ht.1]
-      exact mul_le_of_le_one_right (abs_nonneg _) ht.2
-    · exact Filter.Eventually.of_forall (fun t _ => (hb t).summable)
-    · convert hw.const_mul (Real.exp |x|) using 1 <;> (try rfl)
-      exact funext (fun t => (hb t).tsum_eq)
-    · exact Filter.Eventually.of_forall (fun t _ => (hexp (x*t)).mul_right (w t))
-  have hm (n : ℕ) : Real.Gamma c / (Real.Gamma s * Real.Gamma (c-s)) *
-      (∫ t in (0:ℝ)..1, F n t) = kummerCoeff s c n * x^n := by
-    dsimp only [F, w]
-    rw [integral_beta_monomial hs hd, show s+(n:ℝ)+(c-s) = c+n by ring,
-      gamma_pochhammer hs, gamma_pochhammer hc]
-    unfold kummerCoeff
-    have hgs := (Real.Gamma_pos_of_pos hs).ne'
-    have hgc := (Real.Gamma_pos_of_pos hc).ne'
-    have hgd := (Real.Gamma_pos_of_pos hd).ne'
-    have hpc := (ascPochhammer_pos n c hc).ne'
-    have hfac : (n.factorial:ℝ) ≠ 0 := by positivity
-    field_simp
-  have hnormalized := hsum.mul_left (Real.Gamma c / (Real.Gamma s * Real.Gamma (c-s)))
-  simp_rw [hm] at hnormalized
-  simpa only [kummer, w, mul_assoc] using hnormalized.tsum_eq
-
 end D5.S3.Analytic.KummerRatio.BetaIntegral
 
 end
@@ -243,9 +192,6 @@ theorem summable_kummer (s c x : ℝ) (hc : 0 < c) :
     Summable (fun n => kummerCoeff s c n * x ^ n) :=
   (summable_norm_kummer s c x hc).of_norm
 
-theorem kummer_zero (s c : ℝ) : kummer s c 0 = 1 := by
-  simp [kummer, kummerCoeff, zero_pow_eq]
-
 private lemma coeff_nonneg {s c : ℝ} (hs : 0 ≤ s) (hc : 0 < c) (n : ℕ) :
     0 ≤ kummerCoeff s c n := by
   apply div_nonneg _ (mul_nonneg (ascPochhammer_pos n c hc).le (by positivity))
@@ -253,12 +199,6 @@ private lemma coeff_nonneg {s c : ℝ} (hs : 0 ≤ s) (hc : 0 < c) (n : ℕ) :
   · rw [← he, ascPochhammer_eval_zero]
     split_ifs <;> norm_num
   · exact (ascPochhammer_pos n s hp).le
-
-theorem one_le_kummer {s c x : ℝ} (hs : 0 ≤ s) (hc : 0 < c) (hx : 0 ≤ x) :
-    1 ≤ kummer s c x := by
-  have h := (summable_kummer s c x hc).sum_le_tsum ({0} : Finset ℕ)
-    (fun n _ => mul_nonneg (coeff_nonneg hs hc n) (pow_nonneg hx n))
-  simpa [kummer, coeff_zero] using h
 
 private lemma coeff_deriv (s : ℝ) {c : ℝ} (hc : 0 < c) (n : ℕ) :
     ((n : ℝ) + 1) * kummerCoeff s c (n + 1) =
@@ -320,9 +260,6 @@ theorem hasDerivAt_kummer (s : ℝ) {c : ℝ} (hc : 0 < c) (x : ℝ) :
   simp_rw [mul_assoc]
   rw [tsum_mul_left]
 
-theorem continuous_kummer (s : ℝ) {c : ℝ} (hc : 0 < c) : Continuous (kummer s c) :=
-  continuous_iff_continuousAt.mpr (fun x => (hasDerivAt_kummer s hc x).continuousAt)
-
 lemma pochhammer_shift (c : ℝ) (n : ℕ) :
     c * (ascPochhammer ℝ n).eval (c + 1) =
       (c + n) * (ascPochhammer ℝ n).eval c := by
@@ -355,23 +292,6 @@ private lemma coeff_lower_shift (s : ℝ) {c : ℝ} (hc : 0 < c) (n : ℕ) :
   field_simp
   ring
 
-theorem kummer_contiguous (s : ℝ) {c : ℝ} (hc : 0 < c) (x : ℝ) :
-    kummer s c x = kummer s (c + 1) x +
-      s * x / (c * (c + 1)) * kummer (s + 1) (c + 2) x := by
-  rw [kummer_tail s hc, kummer_tail s (by linarith : 0 < c + 1)]
-  have he : (fun n : ℕ => kummerCoeff s c (n + 1) * x ^ (n + 1)) =
-      (fun n => kummerCoeff s (c + 1) (n + 1) * x ^ (n + 1) +
-        (s * x / (c * (c + 1))) * (kummerCoeff (s + 1) (c + 2) n * x ^ n)) := by
-    ext n
-    rw [coeff_lower_shift s hc, pow_succ]
-    ring
-  have hsum1 := (summable_nat_add_iff 1).mpr (summable_kummer s (c + 1) x (by linarith))
-  have hsum2 := (summable_kummer (s + 1) (c + 2) x (by linarith)).mul_left
-    (s * x / (c * (c + 1)))
-  rw [he, hsum1.tsum_add hsum2, tsum_mul_left]
-  dsimp only [kummer]
-  ring
-
 private lemma coeff_ode (s : ℝ) {c : ℝ} (hc : 0 < c) (n : ℕ) :
     s / c * ((s + 1) / (c + 1) * kummerCoeff (s + 2) (c + 2) n) +
       c * (s / c * kummerCoeff (s + 1) (c + 1) (n + 1)) -
@@ -391,37 +311,6 @@ private lemma coeff_ode (s : ℝ) {c : ℝ} (hc : 0 < c) (n : ℕ) :
   rw [hk]
   field_simp
   ring
-
-theorem kummer_ode (s : ℝ) {c : ℝ} (hc : 0 < c) (x : ℝ) :
-    x * (s / c * ((s + 1) / (c + 1) * kummer (s + 2) (c + 2) x)) +
-      (c - x) * (s / c * kummer (s + 1) (c + 1) x) - s * kummer s c x = 0 := by
-  have htail (t d : ℝ) (hd : 0 < d) :
-      HasSum (fun n : ℕ => kummerCoeff t d (n + 1) * x ^ (n + 1)) (kummer t d x - 1) := by
-    have h := ((summable_nat_add_iff 1).mpr (summable_kummer t d x hd)).hasSum
-    convert h using 1 <;> (try rfl)
-    rw [kummer_tail t hd x]
-    ring
-  have h2 := (summable_kummer (s + 2) (c + 2) x (by linarith)).hasSum
-  have h1 := (summable_kummer (s + 1) (c + 1) x (by linarith)).hasSum
-  have h1t := htail (s + 1) (c + 1) (by linarith)
-  have h0t := htail s c hc
-  have H := (((h2.mul_left ((s + 1) / (c + 1))).mul_left (s / c)).mul_left x).add
-    ((h1t.mul_left (s / c)).mul_left c)
-  have H := (H.sub ((h1.mul_left (s / c)).mul_left x)).sub (h0t.mul_left s)
-  have Hz : HasSum (fun _ : ℕ => (0 : ℝ))
-      (x * (s / c * ((s + 1) / (c + 1) * kummer (s + 2) (c + 2) x)) +
-        c * (s / c * (kummer (s + 1) (c + 1) x - 1)) -
-        x * (s / c * kummer (s + 1) (c + 1) x) - s * (kummer s c x - 1)) := by
-    convert H using 1 <;> (try rfl)
-    · ext n
-      have he := congrArg (fun z : ℝ => z * x ^ (n + 1)) (coeff_ode s hc n)
-      rw [pow_succ] at he
-      simp only [pow_succ]
-      convert he.symm using 1 <;> (try rfl) <;> ring
-  have he := Hz.unique hasSum_zero
-  have hc0 := hc.ne'
-  field_simp at he ⊢
-  linear_combination he
 
 end D5.S3.Analytic.KummerRatio.Series
 
@@ -471,17 +360,6 @@ lemma summable_norm_series {b : ℝ} (hb : 0 < b) (t : ℝ) :
       ((1 / (b + n) / (n + 1)) * t) * (coeff b n * t ^ n) := by ring
   rw [he, norm_mul]
   exact mul_le_mul_of_nonneg_right hn.le (norm_nonneg _)
-
-set_option maxHeartbeats 800000 in
-theorem summable_nbessel {ν : ℝ} (hν : -1 < ν) (x : ℝ) :
-    Summable (fun k : ℕ => (-(x ^ 2) / 4) ^ k /
-      ((k.factorial : ℝ) * (ascPochhammer ℝ k).eval (ν + 1))) := by
-  have hh : Summable (fun n => coeff (ν + 1) n * (-(x ^ 2) / 4) ^ n) :=
-    (summable_norm_series (by linarith : 0 < ν + 1) (-(x ^ 2) / 4)).of_norm
-  convert hh using 1 <;> (try rfl)
-  ext n
-  dsimp only [coeff]
-  ring
 
 set_option maxHeartbeats 800000 in
 theorem nbessel_zero (ν : ℝ) : nbessel ν 0 = 1 := by
@@ -582,12 +460,6 @@ theorem continuous_nbessel {ν : ℝ} (hν : -1 < ν) : Continuous (nbessel ν) 
   continuous_iff_continuousAt.mpr (fun x => (hasDerivAt_nbessel hν x).continuousAt)
 
 set_option maxHeartbeats 800000 in
-theorem nbessel_pos_near_zero {ν : ℝ} (hν : -1 < ν) :
-    ∀ᶠ x in 𝓝 (0 : ℝ), 0 < nbessel ν x := by
-  have h : (0 : ℝ) < nbessel ν 0 := by rw [nbessel_zero]; norm_num
-  exact (continuous_nbessel hν).continuousAt.eventually (lt_mem_nhds h)
-
-set_option maxHeartbeats 800000 in
 private lemma coeff_lower_shift_m4 {b : ℝ} (hb : 0 < b) (n : ℕ) :
     coeff b (n + 1) = coeff (b + 1) (n + 1) +
       1 / (b * (b + 1)) * coeff (b + 2) n := by
@@ -637,30 +509,6 @@ theorem nbessel_contiguous {ν : ℝ} (hν : -1 < ν) (x : ℝ) :
   have he := entire_contiguous (by linarith : 0 < ν + 1) (-(x ^ 2) / 4)
   rw [show ν + 1 + 1 = ν + 2 by ring, show ν + 1 + 2 = ν + 2 + 1 by ring] at he
   convert he using 1 <;> (try rfl) <;> field_simp <;> ring
-
-set_option maxHeartbeats 800000 in
-theorem hasDerivAt_nbessel_deriv {ν : ℝ} (hν : -1 < ν) (x : ℝ) :
-    HasDerivAt (fun y => -y / (2 * (ν + 1)) * nbessel (ν + 1) y)
-      (-1 / (2 * (ν + 1)) * nbessel (ν + 1) x +
-        x ^ 2 / (4 * (ν + 1) * (ν + 2)) * nbessel (ν + 2) x) x := by
-  have hd := (((hasDerivAt_id x).neg.div_const (2 * (ν + 1))).mul
-    (hasDerivAt_nbessel (by linarith : -1 < ν + 1) x))
-  convert hd using 1 <;> (try rfl)
-  · simp only [Pi.neg_apply, id_eq]
-    rw [show ν + 1 + 1 = ν + 2 by ring]
-    field_simp
-    <;> ring
-
-set_option maxHeartbeats 800000 in
-theorem nbessel_ode {ν : ℝ} (hν : -1 < ν) (x : ℝ) :
-    x * (-1 / (2 * (ν + 1)) * nbessel (ν + 1) x +
-      x ^ 2 / (4 * (ν + 1) * (ν + 2)) * nbessel (ν + 2) x) +
-    (2 * ν + 1) * (-x / (2 * (ν + 1)) * nbessel (ν + 1) x) +
-    x * nbessel ν x = 0 := by
-  rw [nbessel_contiguous hν x]
-  have hν0 : ν + 1 ≠ 0 := by linarith
-  field_simp
-  <;> ring
 
 end D5.S3.Analytic.BesselRedheffer.Series
 

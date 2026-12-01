@@ -1,7 +1,7 @@
 import OMAStatements.S_mo_178972
-import Mathlib
 
 open OMA.S_mo_178972
+
 
 theorem OMA.solution : type_of% @OMA.S_mo_178972.main := by
   let b := fun x : ℝ => x/4 - x^2/16
@@ -37,11 +37,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_178972.main := by
       dsimp [b]
       nlinarith only [hp]
   · intro h
-    have hh := h (a:=0) (b:=1/2) (by constructor <;> norm_num) (by constructor <;> norm_num) (by norm_num)
+    have hh := h (a:=0) (b:=1/2) (by norm_num) (by norm_num) (by norm_num)
     norm_num [y,b,w] at hh
   · intro h
-    have hh := h.2 (show (0:ℝ) ∈ Set.Icc 0 1 by constructor <;> norm_num)
-      (show (1:ℝ) ∈ Set.Icc 0 1 by constructor <;> norm_num)
+    have hh := h.2 (show (0:ℝ) ∈ Set.Icc 0 1 by norm_num)
+      (show (1:ℝ) ∈ Set.Icc 0 1 by norm_num)
       (show (0:ℝ) ≤ 1/2 by norm_num) (show (0:ℝ) ≤ 1/2 by norm_num) (by norm_num)
     norm_num [smul_eq_mul,y,b,w] at hh
-

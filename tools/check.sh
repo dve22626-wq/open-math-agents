@@ -9,33 +9,47 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # path would land the verdict there instead of where the caller looks for it.
 if [ -n "${2:-}" ]; then OUT="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"; else OUT=/dev/stdout; fi
 FC="${OMA_FC:-$ROOT/.oma/formal-conjectures}"
-LINT="$(python3 -I "$ROOT/tools/lint.py" "$FILE" "$ROOT/data/catalog.json")"; LINT_OK=$?
+if [[ ${3:-} == --batch-lint-result ]]; then
+  # The batch harness mounts its lint result and the same inputs read-only.
+  LINT=$(cat /work/lint.json) || exit 2
+  LINT_OK=0
+else
+  LINT="$(python3 -I "$ROOT/tools/lint.py" "$FILE" "$ROOT/data/catalog.json")"; LINT_OK=$?
+fi
 # Only the end of the log is kept, and it is cut here: one argument may not exceed 128 KB, and a long compiler log used
 # to make python fail to start, leaving an empty verdict ("checker produced no verdict") for a proof that just failed.
 emit() { local L="${3:-}"; [ "${#L}" -le 6000 ] || L="${L: -6000}"
   python3 -I -c 'import json,sys; d=json.loads(sys.argv[1]); d.update(verdict=sys.argv[2], reason=sys.argv[3], log=sys.argv[4][-6000:]); print(json.dumps(d, ensure_ascii=False))' "$LINT" "$1" "$2" "$L" > "$OUT"; }
 if [ $LINT_OK -ne 0 ]; then emit rejected "lint: $(python3 -I -c 'import json,sys;print("; ".join(json.loads(sys.argv[1])["errors"]))' "$LINT")"; exit 1; fi
+if [[ ${3:-} == --batch-lint-only ]]; then
+  printf '%s\n' "$LINT" > "$OUT"
+  exit $?
+fi
+# Batch checks start with an empty private project and read-only mounts for
+# the trusted template and its dependencies. Lint needs neither project copy.
+if [ -n "${OMA_FC_TEMPLATE:-}" ]; then
+  if [ "${OMA_FC_SHARED_SOURCES:-}" = 1 ]; then
+    # Source directories and Git metadata are mounted read-only. Copy only
+    # the root files, including the lakefile this check can edit.
+    find "$OMA_FC_TEMPLATE" -mindepth 1 -maxdepth 1 ! -type d -exec cp -a -t "$FC" -- {} +
+  else
+    (cd "$OMA_FC_TEMPLATE" && tar --exclude=./.lake -cf - .) | tar -xf - -C "$FC"
+  fi
+  if [ "$?" -ne 0 ] || ! cp -a "$OMA_FC_TEMPLATE/.lake/build" "$FC/.lake/build"; then
+    emit fault "could not prepare the formal-conjectures project"
+    exit 2
+  fi
+fi
 field() { python3 -I -c 'import json,sys;print(json.loads(sys.argv[1])[sys.argv[2]])' "$LINT" "$1"; }
 MODULE="$(field imports)"; THM="$(field theorem)"
 WANT="$(python3 -I -c 'import json;print(json.load(open("'"$ROOT"'/data/catalog.json"))["meta"]["upstreamCommit"])')"
 HAVE="$(git -C "$FC" rev-parse HEAD 2>/dev/null || echo none)"
 [ "$HAVE" = "$WANT" ] || { emit fault "formal-conjectures checkout is at $HAVE, expected $WANT (run tools/oma.sh setup)"; exit 2; }
 cd "$FC"
-# Keep Bash's glob order: two historical filenames can map to the same Lean
-# module. Feed the paths on stdin so large catalogues never hit the argv limit.
-prepare_library() {
-  local source="$ROOT/$1" library=$2 prefix=$3
-  [ -d "$source" ] || return 0
+configure_library() {
+  local source="$ROOT/$1" library=$2
+  [[ -d "$source" || ${OMA_CHECK_GIT_SOURCE:-} == 1 ]] || return 0
   mkdir -p "$library" || return 1
-  printf '%s\0' "$source"/*.lean | python3 -I -c '
-import os, re, shutil, sys
-library, prefix = sys.argv[1:]
-for raw in sys.stdin.buffer.read().split(b"\0"):
-    if raw and os.path.exists(raw):
-        name = os.fsdecode(os.path.basename(raw))[:-5]
-        module = prefix + re.sub(r"[^A-Za-z0-9]", "_", name) + ".lean"
-        shutil.copyfile(raw, os.path.join(library, module))
-' "$library" "$prefix" || return 1
   # Merged files were accepted when submissions compiled with Lean's defaults (autoImplicit on, until 30 Nov), and
   # some rely on it (an unbound `n`, an undeclared universe `u`): under the package's autoImplicit = false their library
   # build failed and every proof of their steps got a fault (#44017, #126030). The libraries keep the options those
@@ -56,9 +70,40 @@ else:
 open("lakefile.toml", "w", encoding="utf-8").write(text)
 ' "$library" || return 1
 }
-if ! prepare_library reductions OMAReductions R_ || ! prepare_library statements OMAStatements S_; then
+# Keep Bash's glob order: two historical filenames can map to the same Lean
+# module. Feed the paths on stdin so large catalogues never hit the argv limit.
+copy_library() {
+  local source="$ROOT/$1" library=$2 prefix=$3
+  [ -d "$source" ] || return 0
+  printf '%s\0' "$source"/*.lean | python3 -I -c '
+import os, re, shutil, sys
+library, prefix = sys.argv[1:]
+for raw in sys.stdin.buffer.read().split(b"\0"):
+    if raw and os.path.exists(raw):
+        name = os.fsdecode(os.path.basename(raw))[:-5]
+        module = prefix + re.sub(r"[^A-Za-z0-9]", "_", name) + ".lean"
+        shutil.copyfile(raw, os.path.join(library, module))
+' "$library" "$prefix"
+}
+# Lint limits the submission to its required import and optional Mathlib imports.
+# Mathlib and the pinned FormalConjectures cannot depend on our merged libraries.
+if ! configure_library reductions OMAReductions || ! configure_library statements OMAStatements; then
   emit fault "could not prepare merged Lean modules"
   exit 2
+fi
+if [[ $MODULE != Mathlib && $MODULE != FormalConjectures.* ]]; then
+  # Keep the full copy as a fallback for unusual historical sources and filename collisions.
+  STAGING_ARGS=()
+  if [[ ${OMA_CHECK_GIT_SOURCE:-} == 1 ]]; then STAGING_ARGS=(--git); fi
+  STAGING_LOG="$(timeout 60 lean --run "$ROOT/tools/oma_stage.lean" "$ROOT" "$MODULE" ${STAGING_ARGS[@]+"${STAGING_ARGS[@]}"} 2>&1)" || {
+    printf 'Selective library staging fell back to the full copy: %s\n' "${STAGING_LOG: -1000}" >&2
+    if { [[ ${OMA_CHECK_GIT_SOURCE:-} == 1 ]] &&
+         ! python3 -I "$ROOT/tools/proof_checkout.py" --full "$FILE"; } ||
+       ! copy_library reductions OMAReductions R_ || ! copy_library statements OMAStatements S_; then
+      emit fault "could not prepare merged Lean modules" "$STAGING_LOG"
+      exit 2
+    fi
+  }
 fi
 TYPE="$(field type)"
 if [ "$MODULE" != "Mathlib" ]; then
@@ -101,7 +146,7 @@ fi
 # not. Reductions and statements are later built as libraries for the files that import them: one that compiled here
 # only thanks to an auto-bound variable was accepted, then failed to build and blocked every step below it (#126030).
 OPTS=(); case "$TYPE" in reduction|statement) OPTS=(-DautoImplicit=false -DrelaxedAutoImplicit=false) ;; esac
-LOG="$(timeout 1800 lake env lean "${OPTS[@]}" "$SUB" 2>&1)"; RC=$?
+LOG="$(timeout 1800 lake env lean ${OPTS[@]+"${OPTS[@]}"} "$SUB" 2>&1)"; RC=$?
 rm -f "$SUB"
 [ $RC -eq 124 ] && { emit rejected "timeout: over 30 minutes" "$LOG"; exit 1; }
 [ $RC -ne 0 ] && { emit rejected "does not compile" "$LOG"; exit 1; }

@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_194366
-import Mathlib
 
-namespace OMA.P_mo_194366
 
 open OMA.S_mo_194366
 
@@ -43,13 +41,7 @@ private theorem countWords (n r b : ℕ) (recent : List Bool) (counts target : C
         Function.comp_def, matchesTrue, matchesFalse, ways]
       by_cases hr : r = 0 <;> by_cases hb : b = 0 <;> simp [hr, hb, ih]
 
-theorem main : ∀ (r b : ℕ) (target : Counts),
-    probability r b target =
-      (ways target (r + b) r b [] 0 : ℚ) / ((r + b).choose r : ℚ) := by
+theorem OMA.solution : type_of% @OMA.S_mo_194366.main := by
   intro r b target
   unfold probability
   rw [← List.toFinset_filter, List.toFinset_card_of_nodup ((wordsNodup _).filter _), countWords]
-
-end OMA.P_mo_194366
-
-theorem OMA.solution : type_of% @OMA.S_mo_194366.main := OMA.P_mo_194366.main

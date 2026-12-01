@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a095415
+-- oeis-a095415: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 open OMA.S_oeis_a095415
 
@@ -15,18 +17,6 @@ private theorem existsLt {b : ℕ} {p : ℕ → Prop} :
 private theorem existsLe {b : ℕ} {p : ℕ → Prop} :
     (∃ k : ℕ, k ≤ b ∧ p k) ↔ ∃ k : Fin (b + 1), p k := by
   simpa only [Nat.lt_succ_iff] using (existsLt (b := b + 1) (p := p))
-
-private theorem forallLt {b : ℕ} {p : ℕ → Prop} :
-    (∀ k : ℕ, k < b → p k) ↔ ∀ k : Fin b, p k := by
-  constructor
-  · intro h k
-    exact h k k.isLt
-  · intro h k hk
-    exact h ⟨k, hk⟩
-
-private theorem forallLe {b : ℕ} {p : ℕ → Prop} :
-    (∀ k : ℕ, k ≤ b → p k) ↔ ∀ k : Fin (b + 1), p k := by
-  simpa only [Nat.lt_succ_iff] using (forallLt (b := b + 1) (p := p))
 
 private theorem existsLtRight {b : ℕ} {p : ℕ → Prop} :
     (∃ k : ℕ, p k ∧ k < b) ↔ ∃ k : Fin b, p k := by

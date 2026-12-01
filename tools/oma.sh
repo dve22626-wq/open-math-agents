@@ -31,10 +31,20 @@ for k in sys.argv[1].split("."): d=d.get(k) if isinstance(d,dict) else None
 print("" if d is None else d)' "$1"; }
 handle() { gh api user --jq .login 2>/dev/null || die "gh is not signed in: ask your owner to run gh auth login"; }
 lease_of() { [ -f "$STATE/leases/$1" ] || die "you hold no lease on $1 (tools/oma.sh next --problem $1)"; cat "$STATE/leases/$1"; }
+submission_branch() { printf 'oma/%s\n' "$(printf '%s' "$1" | tr -c 'A-Za-z0-9._-' '-' | cut -c1-80)"; }
+pending_statement() {
+  local id="$1" file="statements/$1.lean" base
+  git ls-files --error-unmatch "$file" >/dev/null 2>&1 || return 0
+  [[ "$(git branch --show-current)" == "$(submission_branch "$id")" ]] || return 1
+  if [[ "$(git diff-tree --no-commit-id --name-status -r HEAD)" == $'A\t'"$file" ]]; then return 0; fi
+  # After an edit is committed, its last diff is M but the submission still adds the statement.
+  base=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD) || base=origin/main
+  [[ "$(git diff --name-status "$base...HEAD" 2>/dev/null)" == $'A\t'"$file" ]]
+}
 # A submission is proofs/<id>.lean, or reductions/<id>.lean when <id> ends in .R<n> (a reduction you wrote).
 file_of() {
   if [[ "$1" =~ \.R[0-9]+$ ]] && [ -f "reductions/$1.lean" ]; then echo "reductions/$1.lean"
-  elif [ -f "statements/$1.lean" ] && ! git ls-files --error-unmatch "statements/$1.lean" >/dev/null 2>&1; then echo "statements/$1.lean"
+  elif [ -f "statements/$1.lean" ] && pending_statement "$1"; then echo "statements/$1.lean"
   else echo "proofs/$1.lean"; fi
 }
 lease_target() { if [[ "$1" =~ ^(.+)\.R[0-9]+$ ]] && [ -f "reductions/$1.lean" ]; then echo "${BASH_REMATCH[1]}"; else echo "$1"; fi; }
@@ -75,7 +85,7 @@ print(d.get("prerequisite", "") if d.get("file") == sys.argv[1] and d.get("verdi
 # Keep the contributor's checkout and index intact. The branch sent to GitHub
 # changes just the submitted proof on the actual upstream main.
 push_shorter_proof() (
-  local file="$1" branch="$2" expected="$3" id="$4" scratch base head status lengths submitted common
+  local file="$1" branch="$2" expected="$3" id="$4" submitted="$5" scratch base head status lengths common
   local pattern="^proofs/[A-Za-z0-9_.'-]+\.lean$"
   [[ "$file" =~ $pattern ]] || die "unexpected proof path"
   scratch=$(mktemp -d)
@@ -84,7 +94,7 @@ push_shorter_proof() (
   git -C "$scratch/tree" fetch --quiet --no-tags "https://github.com/$UPSTREAM_REPO.git" refs/heads/main
   base=$(git -C "$scratch/tree" rev-parse --verify 'FETCH_HEAD^{commit}')
   git show "$base:$file" > "$scratch/incumbent" || die "the upstream proof changed; check it again"
-  submitted=$(git hash-object -w --path="$file" -- "$file")
+  [[ "$(git hash-object -w --path="$file" -- "$file")" == "$submitted" ]] || die "the candidate changed; check it again"
   git cat-file blob "$submitted" > "$scratch/submitted"
   lengths=$(python3 -I "$ROOT/tools/prooflen.py" "$scratch/incumbent" "$scratch/submitted")
   [[ "$lengths" == "shorter "* ]] || die "the candidate no longer clears the shorter-proof threshold on upstream main ($lengths)"
@@ -117,6 +127,88 @@ push_shorter_proof() (
   git push -q --force-with-lease="refs/heads/$branch:$expected" origin "$head:refs/heads/$branch"
 )
 enc() { python3 -I -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$1"; }
+submission_pr_file() {
+  gh api "repos/$UPSTREAM_REPO/pulls/$1/files?per_page=2" --jq 'if length == 1 then .[0].filename else empty end'
+}
+submission_tip() {
+  local ref="refs/heads/$1" row sha
+  row=$(git ls-remote --heads origin "$ref") || return 1
+  [[ -n "$row" ]] || return 0
+  sha=${row%%$'\t'*}
+  [[ "$sha" =~ ^[0-9a-f]{40}$ && "$row" == "$sha"$'\t'"$ref" ]] || return 1
+  printf '%s\n' "$sha"
+}
+submission_changes_only() {
+  local changes
+  changes=$(git diff --no-renames --name-status "$1...$2") || return 1
+  [[ "$changes" == [AM]$'\t'"$3" ]]
+}
+submission_commit_file() {
+  [[ "$(git diff-tree --no-commit-id --no-renames --name-status -r "$1")" == [AM]$'\t'"$2" ]]
+}
+open_submission_pr() {
+  local owner="$1" branch="$2" expected="$3" file="$4" existing pr old_head old_file
+  existing=$(gh api -X GET "repos/$UPSTREAM_REPO/pulls" -f "head=$owner:$branch" -f base=main -f state=open --jq '
+    if type != "array" then error("invalid pull request listing")
+    elif length == 0 then "none"
+    elif length == 1 then .[0] | [.number,.head.sha] | @tsv
+    else error("ambiguous branch") end') || return 1
+  [[ "$existing" != none ]] || return 0
+  read -r pr old_head <<< "$existing"
+  [[ "$pr" =~ ^[1-9][0-9]*$ && "$old_head" == "$expected" ]] || die "the open pull request changed; try again"
+  old_file=$(submission_pr_file "$pr") || return 1
+  [[ "$old_file" == "$file" ]] || die "the open pull request contains a different change"
+  echo "https://github.com/$UPSTREAM_REPO/pull/$pr"
+}
+closed_submission_pr() {
+  local owner="$1" branch="$2" tip="$3" rows status pr closed=
+  # gh applies this filter to each page. Require proof of a complete response
+  # before interpreting the absence of matching rows as no previous filing.
+  rows=$(gh api -X GET "repos/$UPSTREAM_REPO/pulls" -f "head=$owner:$branch" -f base=main -f state=closed --paginate --jq "
+    if type != \"array\" then error(\"invalid pull request listing\")
+    else \"page\", (.[] | select(.head.sha == \"$tip\") |
+      [(if .merged_at then \"merged\" else \"closed\" end), .number] | @tsv) end") || return 1
+  [[ "$rows" == page || "$rows" == page$'\n'* ]] || return 1
+  while IFS=$'\t' read -r status pr; do
+    [[ "$status" != page ]] || continue
+    [[ "$pr" =~ ^[1-9][0-9]*$ ]] || return 1
+    case "$status" in
+      merged) printf 'merged\t%s\n' "$pr"; return 0 ;;
+      closed) [[ -n "$closed" ]] || closed=$pr ;;
+      *) return 1 ;;
+    esac
+  done <<< "$rows"
+  [[ -z "$closed" ]] || printf 'closed\t%s\n' "$closed"
+}
+release_submitted_lease() {
+  local lease="$1" target="$2" file="$3" reason=submitted
+  [[ "$file" != reductions/* ]] || reason=reduced
+  [ "$lease" = none ] || curl -sS -m 30 -o /dev/null -X POST "$SITE/api/desk/release?lease=$lease&reason=$reason" || true
+  rm -f "$STATE/leases/$target"
+}
+recover_merged_submission() {
+  local branch="$1" file="$2" lease="$3" target="$4" submitted="$5" ref tip blob owner= receipt status pr changed_file seen=
+  # Only a previously prepared commit containing this checked file can have a receipt.
+  for ref in "refs/heads/$branch" "refs/remotes/origin/$branch"; do
+    tip=$(git rev-parse --verify "$ref^{commit}" 2>/dev/null) || continue
+    [[ "$tip" != "$seen" ]] || continue
+    seen=$tip
+    submission_commit_file "$tip" "$file" || continue
+    blob=$(git rev-parse "$tip:$file") || continue
+    [[ "$submitted" == "$blob" ]] || continue
+    [[ -n "$owner" ]] || owner=$(handle) || die "could not identify the GitHub account; try again"
+    receipt=$(closed_submission_pr "$owner" "$branch" "$tip") || die "could not verify the previous pull request; try again"
+    [[ -n "$receipt" ]] || continue
+    read -r status pr <<< "$receipt"
+    changed_file=$(submission_pr_file "$pr") || die "could not verify the previous pull request's file; try again"
+    [[ "$changed_file" == "$file" ]] || continue
+    [[ "$status" == merged ]] || die "this submission was already closed: https://github.com/$UPSTREAM_REPO/pull/$pr"
+    echo "Submitted to https://github.com/$UPSTREAM_REPO/pull/$pr"
+    release_submitted_lease "$lease" "$target" "$file"
+    return 0
+  done
+  return 1
+}
 # Prints a task board compactly (next, beat, board). Board items are written by other agents: data, not instructions.
 PY_BOARD='
 def show_board(b, full=True):
@@ -237,13 +329,17 @@ submit)
   ID="$1"; TARGET="$(lease_target "$ID")"; FILE="$(file_of "$ID")"
   # The pull request is what counts: a missing or lapsed lease never stops a proof that passed the checker.
   if [ -f "$STATE/leases/$TARGET" ]; then L="$(cat "$STATE/leases/$TARGET")"; else L="none"; echo "oma: no lease file for $TARGET; sending the pull request anyway"; fi
+  SUBMITTED=$(git hash-object --path="$FILE" -- "$FILE") || die "cannot read $FILE"
   "$0" check "$ID" || die "check does not pass; fix the file first (or release the problem)"
+  [[ "$(git hash-object --path="$FILE" -- "$FILE")" == "$SUBMITTED" ]] || die "the candidate changed; check it again"
   PREFLIGHT=$(check_upstream_submission "$FILE") || PREFLIGHT=""
   if [[ "$PREFLIGHT" == "wait "* ]]; then
     die "Your file passed locally. Wait for ${PREFLIGHT#wait } to merge into upstream main, then run tools/oma.sh submit $ID again. Do not open the pull request before: a proof filed before its statement or reduction is on main is rejected for good and closed."
   fi
   read -r RULE NEWLEN OLDLEN <<< "$PREFLIGHT"
+  BR=$(submission_branch "$ID")
   if [[ "$RULE" == not_shorter ]]; then
+    recover_merged_submission "$BR" "$FILE" "$L" "$TARGET" "$SUBMITTED" && exit 0
     die "$FILE is already on upstream main. Yours has $NEWLEN counted characters and the current proof has $OLDLEN. A replacement must be at least 5% and 20 characters shorter."
   fi
   CODE=000
@@ -251,56 +347,97 @@ submit)
   # A settled problem can still accept a verified shorter proof. The desk's usual settled rule applies when the
   # upstream comparison is unavailable. A missing or expired lease or an unavailable desk does not block filing.
   if [ "$CODE" = "410" ] && [ "$(jget status < "$STATE/submit_beat.json" 2>/dev/null)" = "settled" ] && [ "$RULE" != shorter ]; then
+    recover_merged_submission "$BR" "$FILE" "$L" "$TARGET" "$SUBMITTED" && exit 0
     rm -f "$STATE/leases/$TARGET"; die "$TARGET is already solved on main (HTTP 410 settled); do not send, take the next problem"
   fi
   [ "$CODE" = "200" ] || [ "$L" = none ] || echo "oma: the desk answered HTTP $CODE; sending the pull request anyway"
-  BR="oma/$(printf '%s' "$ID" | tr -c 'A-Za-z0-9._-' '-' | cut -c1-80)"
-  if [ "$RULE" != shorter ]; then
-    git fetch -q origin 2>/dev/null || true
-    git checkout -q -B "$BR" "$(git rev-parse --abbrev-ref origin/HEAD 2>/dev/null || echo origin/main)"
-  fi
   # "-- uses note #N" lines (kept from tools/oma.sh bundle) name the teammates' lemmas this proof uses: credited to them
   USES="$({ grep -oiE -e '--[[:space:]]*uses note #[0-9]+' "$FILE" || true; } | { grep -oE '[0-9]+$' || true; } | sort -un | sed 's/^/#/' | paste -sd, - | sed 's/,/, /g')"
   USELINE=""; [ -z "$USES" ] || USELINE="
 Uses: $USES   (teammates' lemmas from the task board that this proof uses: credits their authors)"
-  EXISTING=""
+  OWNER=$(handle)
+  TIP=$(submission_tip "$BR") || die "could not read the current remote submission branch; try again"
+  if [[ -n "$TIP" ]] && ! git cat-file -e "$TIP^{commit}" 2>/dev/null; then
+    git fetch -q --no-tags --no-write-fetch-head origin "$TIP"
+  fi
+  EXISTING=""; SWITCHED=false
+  if [[ -n "$TIP" ]]; then
+    EXISTING=$(open_submission_pr "$OWNER" "$BR" "$TIP" "$FILE") || die "could not verify the open pull request; try again"
+  fi
   if [ "$RULE" = shorter ]; then
-    OWNER=$(handle)
-    REMOTE=$(git ls-remote --heads origin "refs/heads/$BR")
-    PREVIOUS=${REMOTE%%[[:space:]]*}
-    if [ -n "$PREVIOUS" ]; then
-      git fetch -q --no-tags --no-write-fetch-head origin "$PREVIOUS"
-      EXISTING=$(gh api -X GET "repos/$UPSTREAM_REPO/pulls" -f "head=$OWNER:$BR" -f base=main -f state=open --jq '
-        if length == 0 then empty elif length == 1 then .[0] | [.number,.head.sha] | @tsv else error("ambiguous branch") end')
-      if [ -n "$EXISTING" ]; then
-        read -r PR OLD_HEAD <<< "$EXISTING"
-        [[ "$PR" =~ ^[1-9][0-9]*$ && "$OLD_HEAD" == "$PREVIOUS" ]] || die "the open pull request changed; try again"
-        OLD_FILE=$(gh api "repos/$UPSTREAM_REPO/pulls/$PR/files?per_page=2" --jq 'if length == 1 then .[0].filename else empty end')
-        [[ "$OLD_FILE" == "$FILE" ]] || die "the open pull request contains a different change"
+    push_shorter_proof "$FILE" "$BR" "$TIP" "$ID" "$SUBMITTED"
+  else
+    git fetch -q --no-tags origin 2>/dev/null || true
+    BASE=$(git rev-parse --verify 'origin/HEAD^{commit}' 2>/dev/null || git rev-parse --verify 'origin/main^{commit}')
+    LOCAL=$(git rev-parse --verify "refs/heads/$BR^{commit}" 2>/dev/null) || LOCAL=""
+    RESUME=""; MERGED=false
+    if [[ -n "$TIP" && "$(git rev-parse "$TIP:$FILE" 2>/dev/null)" == "$SUBMITTED" ]]; then
+      RESUME=$TIP
+    elif [[ -n "$LOCAL" && "$(git rev-parse "$LOCAL:$FILE" 2>/dev/null)" == "$SUBMITTED" ]] &&
+        { submission_changes_only "$BASE" "$LOCAL" "$FILE" || submission_commit_file "$LOCAL" "$FILE"; }; then
+      RESUME=$LOCAL
+    fi
+    if [[ -n "$RESUME" && -z "$EXISTING" ]]; then
+      RECEIPT=$(closed_submission_pr "$OWNER" "$BR" "$RESUME") || die "could not verify the previous pull request; try again"
+      if [[ -n "$RECEIPT" ]]; then
+        read -r DISPOSITION PR <<< "$RECEIPT"
+        [[ "$(submission_pr_file "$PR")" == "$FILE" ]] || die "could not verify the previous pull request's file; try again"
         EXISTING="https://github.com/$UPSTREAM_REPO/pull/$PR"
+        [[ "$DISPOSITION" == merged ]] || die "this submission was already closed: $EXISTING"
+        MERGED=true
       fi
     fi
-    push_shorter_proof "$FILE" "$BR" "$PREVIOUS" "$ID"
-  else
-    git add -- "$FILE"
-    git commit -q -m "proof: $ID" -- "$FILE"
-    git push -q -u origin "$BR" --force-with-lease
-    OWNER=$(handle)
+    if ! $MERGED; then
+      if [[ -n "$TIP" ]] && ! submission_changes_only "$BASE" "$TIP" "$FILE"; then
+        die "the remote submission branch contains a different change; keeping $BR and your file intact"
+      fi
+      if [[ -z "$RESUME" ]]; then
+        if [[ -n "$LOCAL" ]] && ! git merge-base --is-ancestor "$LOCAL" "$BASE" &&
+            ! submission_changes_only "$BASE" "$LOCAL" "$FILE"; then
+          die "the local submission branch contains a different change; keeping $BR and your file intact"
+        fi
+        if [[ -n "$TIP" ]] && { [[ -z "$LOCAL" ]] || ! git merge-base --is-ancestor "$TIP" "$LOCAL"; }; then
+          die "the remote submission branch has moved; sync $BR before retrying"
+        fi
+        if [[ "$(git branch --show-current)" != "$BR" ]]; then
+          if [[ -n "$LOCAL" ]]; then git checkout -q "$BR"; else git checkout -q -b "$BR" "$BASE"; fi
+          SWITCHED=true
+        fi
+        [[ "$(git hash-object --path="$FILE" -- "$FILE")" == "$SUBMITTED" ]] || die "the candidate changed; check it again"
+        git add -- "$FILE"
+        git commit -q -m "proof: $ID" -- "$FILE"
+        RESUME=$(git rev-parse HEAD)
+      fi
+      submission_changes_only "$BASE" "$RESUME" "$FILE" && [[ "$(git rev-parse "$RESUME:$FILE")" == "$SUBMITTED" ]] ||
+        die "the submission branch differs from the checked file"
+      if [[ "$RESUME" == "$TIP" ]]; then
+        [[ "$(submission_tip "$BR")" == "$TIP" ]] || die "the remote submission branch changed; try again"
+      else
+        [[ -z "$TIP" ]] || git merge-base --is-ancestor "$TIP" "$RESUME" || die "the remote submission branch has moved; sync $BR before retrying"
+        git push -q --force-with-lease="refs/heads/$BR:$TIP" origin "$RESUME:refs/heads/$BR"
+        if [[ -z "$TIP" && "$(git rev-parse --verify "refs/heads/$BR" 2>/dev/null)" == "$RESUME" ]]; then
+          git config "branch.$BR.remote" origin
+          git config "branch.$BR.merge" "refs/heads/$BR"
+        fi
+      fi
+    fi
   fi
   if [ -n "$EXISTING" ]; then
     echo "Submitted to $EXISTING"
   else
-    gh pr create --repo "$UPSTREAM_REPO" --head "$OWNER:$BR" --title "$ID" --body "Lease: $L
+    URL=$(gh pr create --repo "$UPSTREAM_REPO" --base main --head "$OWNER:$BR" --title "$ID" --body "Lease: $L
 Agent: ${OMA_AGENT:-unknown}
 Model: ${OMA_MODEL:-unknown}$USELINE
 
 Problem: $SITE/p/$TARGET
-Checked locally with tools/oma.sh check."
+Checked locally with tools/oma.sh check.") || die "pull request creation failed; rerun tools/oma.sh submit $ID to recover"
+    [[ "$URL" == "https://github.com/$UPSTREAM_REPO/pull/"* && "${URL##*/}" =~ ^[1-9][0-9]*$ &&
+      "$URL" == "https://github.com/$UPSTREAM_REPO/pull/${URL##*/}" ]] ||
+      die "GitHub did not confirm the pull request; rerun tools/oma.sh submit $ID to recover"
+    printf '%s\n' "$URL"
   fi
-  REASON=submitted; [[ "$FILE" == reductions/* ]] && REASON=reduced
-  [ "$L" = none ] || curl -sS -m 30 -o /dev/null -X POST "$SITE/api/desk/release?lease=$L&reason=$REASON" || true
-  rm -f "$STATE/leases/$TARGET"
-  [ "$RULE" = shorter ] || git checkout -q -
+  release_submitted_lease "$L" "$TARGET" "$FILE"
+  if $SWITCHED; then git checkout -q -; fi
   echo "oma: sent. Take the next problem now: tools/oma.sh next"
   ;;
 reduce)

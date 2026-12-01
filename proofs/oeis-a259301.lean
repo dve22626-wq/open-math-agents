@@ -8,12 +8,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a259301.main := by
   intro a b k ha hb hao hbo hab hk hbdef hk2
   have := ha.two_le
   have hbig : a + b < a * a := by
-    have h1 : (2 * k + 3) * a ≤ a * a := Nat.mul_le_mul (by omega) le_rfl
-    subst hbdef
-    nlinarith
+    nlinarith [Nat.mul_le_mul_right a (show 2 * k + 3 ≤ a by omega)]
   refine ⟨{a, b}, fun p hp => ?_, fun n1 n2 h1 h2 hsum => ?_⟩
-  · simp only [Finset.mem_insert, Finset.mem_singleton] at hp
-    rcases hp with rfl | rfl <;> [exact ⟨ha, by omega⟩; exact ⟨hb, by omega⟩]
+  · simp at hp
+    rcases hp with rfl | rfl <;> exact ⟨by assumption, by omega⟩
   by_cases hex : ∃ p : ℕ, p.Prime ∧ p < a + b ∧ p ∉ ({a, b} : Finset ℕ) ∧ p ∣ n2
   · exact Or.inr hex
   left
@@ -21,8 +19,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a259301.main := by
     by_contra hne
     exact hex ⟨p, hp, by have := Nat.le_of_dvd (by omega) hpd; omega, by simpa using hne, hpd⟩
   by_cases hn2 : n2 = 1
-  · have e : a * (2 * k + 1) = 2 * k * a + a := by ring
-    exact ⟨a, by simp, 2 * k + 1, by omega⟩
+  · exact ⟨a, by simp, 2 * k + 1, by linarith⟩
   by_cases hbd : b ∣ n2
   · obtain ⟨c, hc⟩ := hbd
     have : c ≠ 0 := by rintro rfl; omega

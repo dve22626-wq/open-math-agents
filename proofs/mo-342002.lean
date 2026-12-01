@@ -1,16 +1,7 @@
 import OMAStatements.S_mo_342002
-import Mathlib
 
-namespace OMA.MO342002
 
-private theorem main : (∀ (n p : ℕ), p ≤ n →
-    ∀ (f : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin p)), ContDiff ℝ 1 f →
-    ∀ (x y z : EuclideanSpace ℝ (Fin n)), ∃ C : ℝ,
-      (∀ w ∈ segment ℝ y x, ‖fderiv ℝ f w‖ ≤ C) ∧
-      abs (inner ℝ (f x - f y) (fderiv ℝ f z (x - y))) ≤ C * ‖fderiv ℝ f z‖ * ‖x - y‖ ^ 2) ∧
-  (∃ f : ℝ → ℝ, ContDiff ℝ 1 f ∧ deriv f (1 / 2) = 1 ∧
-    ∀ r : ℝ, ∃ x y : ℝ, x - y = 1 ∧
-      (f x - f y) * (deriv f (1 / 2) * (x - y)) = r) := by
+theorem OMA.solution : type_of% @OMA.S_mo_342002.main := by
   constructor
   · intro n p _ f hf x y z
     have hcontinuous : Continuous (fun w => ‖fderiv ℝ f w‖) :=
@@ -39,7 +30,3 @@ private theorem main : (∀ (n p : ℕ), p ≤ n →
         norm_num [deriv_pow_field]
       rw [hderiv]
       ring
-
-end OMA.MO342002
-
-theorem OMA.solution : type_of% @OMA.S_mo_342002.main := OMA.MO342002.main

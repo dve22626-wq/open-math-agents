@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_302956
-import Mathlib
 
 /-!
 # MathOverflow 302956: symmetric-function inequalities do not force majorisation
@@ -38,17 +37,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_302956.main := by
   have x2 : (![5, 5, 0] : Fin 3 → ℝ) 2 = 0 := rfl
   have y2 : (![6, 2, 2] : Fin 3 → ℝ) 2 = 2 := rfl
   refine ⟨3, ![5, 5, 0], ![6, 2, 2], by norm_num, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro i
-    fin_cases i <;> norm_num
-  · intro i
-    fin_cases i <;> norm_num
-  · rw [Fin.sum_univ_three, Fin.sum_univ_three]
-    show (5 : ℝ) + 5 + 0 = 6 + 2 + 2
-    norm_num
-  · intro i j hij
-    fin_cases i <;> fin_cases j <;> first | (exfalso; revert hij; decide) | norm_num
-  · intro i j hij
-    fin_cases i <;> fin_cases j <;> first | (exfalso; revert hij; decide) | norm_num
+  · norm_num [Fin.forall_fin_succ]
+  · norm_num [Fin.forall_fin_succ]
+  · norm_num [Fin.sum_univ_succ]
+  · norm_num [Antitone, Fin.forall_fin_succ]
+    decide
+  · norm_num [Antitone, Fin.forall_fin_succ]
   · intro k hk2 hk3
     interval_cases k
     · rw [esymm_two, esymm_two, psum_three, psum_three]

@@ -1,18 +1,8 @@
 import OMAStatements.S_mo_29266
-import Mathlib
 
 open scoped BigOperators
 
-namespace Mo29266Proof
-
-theorem main :
-    ∀ (n : ℕ) (k : Fin n → ℂ),
-      let A : Equiv.Perm (Fin n) → ℂ := fun P =>
-        ((P.sign : ℤ) : ℂ) *
-          Complex.exp (-Complex.I * ∑ t : Fin n, (t.val : ℂ) * k (P t))
-      ∀ (P : Equiv.Perm (Fin n)) (i j : Fin n), j.val = i.val + 1 →
-        A (P * Equiv.swap i j) / A P =
-          -Complex.exp (-Complex.I * (k (P i) - k (P j))) := by
+theorem OMA.solution : type_of% @OMA.S_mo_29266.main := by
   intro n k A P i j hstep
   have hij : i ≠ j := by
     intro h
@@ -55,7 +45,3 @@ theorem main :
   dsimp only [A]
   rw [hsign, hsum, mul_add, Complex.exp_add]
   field_simp [hne, Complex.exp_ne_zero]
-
-end Mo29266Proof
-
-theorem OMA.solution : type_of% @OMA.S_mo_29266.main := Mo29266Proof.main

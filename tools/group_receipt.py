@@ -28,8 +28,10 @@ def remote_receipt(repo):
 
 
 def read_group(repo, spool, results, main, tip):
-    if not OID.fullmatch(main) or not OID.fullmatch(tip) or main == tip:
-        raise ValueError('invalid group boundary')
+    return verify_members(repo, group_members(spool, results), main, tip)
+
+
+def group_members(spool, results):
     members, seen = [], set()
     for line in results.read_text().splitlines():
         name, status, sha = line.split('\t', 2)
@@ -42,6 +44,12 @@ def read_group(repo, spool, results, main, tip):
             raise ValueError('invalid or duplicate group member')
         members.append([pr, head, sha])
         seen.add(pr)
+    return members
+
+
+def verify_members(repo, members, main, tip):
+    if not OID.fullmatch(main) or not OID.fullmatch(tip) or main == tip:
+        raise ValueError('invalid group boundary')
     if not 1 <= len(members) <= 60 or members[-1][2] != tip:
         raise ValueError('group is incomplete')
     ordered = git(repo, 'log', '--stdin', '--no-walk=unsorted', '--format=%H %P',
@@ -59,12 +67,29 @@ def prepare(repo, spool, results, main, tip):
     if previous is not None:
         git(repo, 'fetch', '-q', '--no-tags', '--no-write-fetch-head', '--depth=1', 'origin', REF)
         git(repo, 'cat-file', '-e', previous + '^{commit}')
+    print(write_receipt(repo, main, tip, members, previous))
+
+
+def write_receipt(repo, main, tip, members, previous):
     body = json.dumps(dict(version=1, base=main, tip=tip, members=members), separators=(',', ':'))
     blob = git(repo, 'hash-object', '-w', '--stdin', data=body.encode('ascii')).strip()
     tree = git(repo, 'mktree', data=b'100644 blob ' + blob + b'\tgroup.json\n').decode('ascii').strip()
     parents = ['-p', previous] if previous is not None else []
-    receipt = git(repo, *IDENTITY, 'commit-tree', tree, *parents, '-m', 'Merger writer receipt').decode('ascii').strip()
-    print(receipt)
+    return git(repo, *IDENTITY, 'commit-tree', tree, *parents, '-m', 'Merger writer receipt').decode('ascii').strip()
+
+
+def prepare_chain(repo, spool, results, main, tip, previous):
+    """Prepare compatible receipt segments for one atomic publication."""
+    members = group_members(spool, results)
+    if not 1 <= len(members) <= 64 or members[-1][2] != tip:
+        raise ValueError('publisher group is incomplete')
+    for start in range(0, len(members), 32):
+        segment = members[start:start + 32]
+        tip = segment[-1][2]
+        verify_members(repo, segment, main, tip)
+        previous = write_receipt(repo, main, tip, segment, previous)
+        main = tip
+    return previous
 
 
 def read_receipt(repo, commit):

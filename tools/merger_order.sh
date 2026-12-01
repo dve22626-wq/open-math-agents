@@ -6,6 +6,17 @@ prepare_merger_order() {
 }
 
 reserve_merger_turn() {
+  if [[ ${OMA_DEDICATED_WRITER_STORE:-} == 1 ]]; then
+    local dispatch_fd status=0
+    exec {dispatch_fd}>>"$ROOT/writer-dispatch.lock" || return 1
+    flock -sn "$dispatch_fd" && save_merger_turn "$@" || status=1
+    exec {dispatch_fd}>&-
+    return "$status"
+  fi
+  save_merger_turn "$@"
+}
+
+save_merger_turn() {
   local key=$2 row=$1
   [[ "$key" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || return 1
   prepare_merger_order || return 1
@@ -13,20 +24,22 @@ reserve_merger_turn() {
   printf -v OMA_ORDER_TICKET '%s/%012d.lock' "$ORDER_DIR" "$ORDER_SEQ"
   exec {ORDER_FD}>"$OMA_ORDER_TICKET" || return 1
   if flock -x "$ORDER_FD" &&
+      printf '%s\n' "$key" > "$OMA_ORDER_TICKET.row" &&
       printf '%s\n' "$row" > "$ORDER_ROWS/.$key.tmp" && mv "$ORDER_ROWS/.$key.tmp" "$ORDER_ROWS/$key"; then
     return 0
   fi
   exec {ORDER_FD}>&-
-  rm -f -- "$OMA_ORDER_TICKET" "$ORDER_ROWS/.$key.tmp"
+  rm -f -- "$OMA_ORDER_TICKET" "$OMA_ORDER_TICKET.row" "$ORDER_ROWS/.$key.tmp"
   return 1
 }
 finish_ordered_review() {
   local status=$?
-  rm -f -- "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path" "$OMA_ORDER_TICKET"
+  rm -f -- "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path" "$OMA_ORDER_TICKET" "$OMA_ORDER_TICKET.row"
   if [[ $status == 0 && $ORDER_RETRY == 0 ]]; then
     # Workers finish independently. Only the local receipt snapshot takes an
     # exclusive lock. A failed lock leaves the original row available to retry.
-    ( flock -s -w 30 9 && rm -f -- "${OMA_WRITER_TURN:-$ORDER_ROW}" "$ORDER_ROW" ) 9>> "$ROOT/review-checkpoint.lock"
+    ( flock -s -w 30 9 && rm -f -- "${OMA_WRITER_TURN:-$ORDER_ROW}" "$ORDER_ROW" \
+      "$ORDER_ROWS/.pr/${ORDER_ROW##*/}" "$ORDER_ROWS/.graphql-merge/${ORDER_ROW##*/}" ) 9>> "$ROOT/review-checkpoint.lock"
   fi
 }
 # A saved batch row whose head can never take its verdict: the pull request was closed, merged or deleted, or its head
@@ -117,6 +130,12 @@ missing_batch_verdict() {  # $1 row id, $2 head, $3 attempt, $4 url, $5 title
 ordered_verdict() {
   export OMA_ORDER_TICKET OMA_ORDER_MODE
   ORDER_ROW="$ORDER_ROWS/$1.$3"; ORDER_RETRY=0
+  export OMA_ORDER_ROW="$ORDER_ROW"
+  if [[ ${OMA_DEDICATED_WRITER_STORE:-} == 1 ]]; then
+    # For legacy titles, only the worker can resolve the trusted PR number.
+    # Until it does, the publisher treats the saved row as an unknown path.
+    rm -f -- "$ORDER_ROWS/.pr/${ORDER_ROW##*/}"
+  fi
   if [[ -n ${ROOT:-} ]]; then export OMA_WRITER_TURN="$ROOT/writer-turns/$1.$3"; fi
   trap finish_ordered_review EXIT
   verdict "$@"

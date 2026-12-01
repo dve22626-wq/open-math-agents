@@ -32,46 +32,28 @@ theorem word0 : word 0 = [false, false] := by
   rw [word]
 
 theorem word1 : word 1 = [false, true, true, false] := by
-  rw [word_succ, word0]
-  simp [rewrite]
+  simp [word, rewrite]
 
 theorem word2 : word 2 = [false, true, false, false, false] := by
-  rw [word_succ, word1]
-  simp [rewrite]
+  simp [word, rewrite]
 
-theorem word3 : word 3 = [false, false, false, false, false, true, true, false] := by
-  rw [word_succ, word2]
-  simp [rewrite]
-
-theorem spl0 : Spl (word 0) := by
-  intro v
-  rw [word0]
-  simp [rewrite]
-
-theorem spl1 : Spl (word 1) := by
-  intro v
-  rw [word1]
-  simp [rewrite]
-
-theorem spl2 : Spl (word 2) := by
-  intro v
-  rw [word2]
-  simp [rewrite]
+theorem spl3 (n : ℕ) (h : n < 3) : Spl (word n) := by
+  interval_cases n <;> intro v <;> simp [word, rewrite]
 
 theorem key (n : ℕ) : Spl (word n) ∧ word (n + 3) = word n ++ word n ++ word (n + 1) := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     refine ⟨?_, ?_⟩
     · match n, ih with
-      | 0, _ => exact spl0
-      | 1, _ => exact spl1
-      | 2, _ => exact spl2
+      | 0, _ => exact spl3 0 (by omega)
+      | 1, _ => exact spl3 1 (by omega)
+      | 2, _ => exact spl3 2 (by omega)
       | m + 3, ih =>
         rw [(ih m (by omega)).2]
         exact spl_append (spl_append (ih m (by omega)).1 (ih m (by omega)).1)
           (ih (m + 1) (by omega)).1
     · match n, ih with
-      | 0, _ => rw [word3, word0, word1]; rfl
+      | 0, _ => simp [word, rewrite]
       | m + 1, ih =>
         have h := (ih m (by omega)).2
         have hs := (ih m (by omega)).1

@@ -104,7 +104,12 @@ lane() {  # $1 = lane number; works in lane_$1/ with its own base/ checkout and 
   [ "$(jq -r .draft pr.json)" = true ] && gh pr ready "$PR" --repo "$REPO" >/dev/null 2>&1
   MERGED=0
   for TRY in 1 2 3 4 5; do
-    if OUT="$(gh pr merge "$PR" --repo "$REPO" --squash --match-head-commit "$SHA" 2>&1)"; then MERGED=1; break; fi
+    # A paused sweep preserves its labels and can begin again on the next pass.
+    if [[ ${OMA_WRITER_SPACING:-} == 1 && -e $GITHUB_WORKSPACE/writer-has-claims ]]; then return; fi
+    RC=0
+    OUT="$(writer_api_merge pr merge "$PR" --repo "$REPO" --squash --match-head-commit "$SHA" 2>&1)" || RC=$?
+    if [[ $RC == 0 ]]; then MERGED=1; break; fi
+    if [[ $RC == 75 ]]; then return; fi
     echo "#$PR merge attempt $TRY: ${OUT:0:160}"
     echo "$OUT" | grep -qiE "base branch was modified|try the merge again|is not mergeable|timeout|502|503" || break
     sleep $((3 * TRY))
@@ -130,6 +135,8 @@ prepare_backlog_lane() {
     cp -a "$(readlink -f base)" "$dir/base"
   fi
 }
+
+source base/tools/merger_spacing.sh || exit 1
 PIDS=()
 trap 'kill "${PIDS[@]}" 2>/dev/null' TERM INT
 for L in $(seq 0 $((LANES - 1))); do

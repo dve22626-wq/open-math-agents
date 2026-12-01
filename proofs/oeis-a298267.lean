@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a298267
 import Mathlib
-
 open OMA.S_oeis_a298267 PowerSeries
 
 theorem P298267.rec (m : ℕ) :
@@ -8,8 +7,7 @@ theorem P298267.rec (m : ℕ) :
   obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 7 ∧ m = 7 * q + r :=
     ⟨m / 7, m % 7, Nat.mod_lt _ (by norm_num), (Nat.div_add_mod m 7).symm⟩
   simp only [a]
-  interval_cases r <;> (push_cast; ring_nf; generalize (q : ℤ) ^ 2 = Q; omega)
-
+  grind
 theorem OMA.solution : type_of% @OMA.S_oeis_a298267.main := by
   refine ⟨?_, fun n hn => ?_⟩
   · rw [show ∀ F : ℚ⟦X⟧, F * (1 - X) ^ 3 * (1 + X + X ^ 2 + X ^ 3 + X ^ 4 + X ^ 5 + X ^ 6) = F - C 2 * (X ^ 1 * F) + X ^ 2 * F - X ^ 7 * F + C 2 * (X ^ 8 * F) - X ^ 9 * F from fun F => by simp only [map_ofNat]; ring,

@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from publication_guard import eligible_group, hold_list, validate_before_push
+from publication_guard import eligible_chain, eligible_group, hold_list, planning_subset, validate_before_push
 
 
 @dataclass(frozen=True)
@@ -50,6 +50,38 @@ class PublicationGuardTest(unittest.TestCase):
     def test_prefers_deferring_to_a_second_snapshot(self):
         extra = Revision(33, 'c' * 40)
         self.assertFalse(eligible_group(self.repo, self.main, [*self.members, extra], self.response, set()))
+
+    def test_partial_group_can_inform_a_rebuild_but_cannot_publish(self):
+        rows = [*self.members, Revision(33, 'c' * 40), Revision(34, 'd' * 40)]
+        reads = []
+
+        def missing(batch):
+            reads.append(len(batch))
+            response = self.response(batch)
+            if batch[0].pr == 1:
+                response['data']['repository']['p1'] = None
+                response['errors'] = [{'type': 'NOT_FOUND', 'path': ['repository', 'p1']}]
+            else:
+                response['data']['repository']['p34']['isDraft'] = True
+            return response
+
+        subset = planning_subset(self.repo, self.main, rows, missing, {2})
+        self.assertEqual(reads, [32, 2])
+        self.assertEqual(subset, rows[2:-1])
+        self.assertFalse(eligible_chain(self.repo, self.main, rows, missing, set()))
+        self.assertTrue(eligible_chain(self.repo, self.main, subset, self.response, {2}))
+        self.assertFalse(eligible_chain(self.repo, self.main, subset,
+                         lambda batch: self.response(batch, main='f' * 40), {2}))
+
+    def test_other_graphql_errors_or_moved_main_defer_the_plan(self):
+        for error in ({'type': 'RATE_LIMITED', 'path': ['repository', 'p1']},
+                      {'type': 'NOT_FOUND', 'path': ['repository', 'ref']},
+                      {'type': 'NOT_FOUND', 'path': ['repository', 'p1']}):
+            with self.subTest(error=error):
+                response = dict(self.response(self.members), errors=[error])
+                self.assertIsNone(planning_subset(self.repo, self.main, self.members, lambda batch: response, set()))
+        self.assertIsNone(planning_subset(self.repo, self.main, self.members,
+                          lambda batch: self.response(batch, main='f' * 40), set()))
 
     def test_hold_loaded_from_first_parent_and_budget_blocks_remote_read(self):
         with tempfile.TemporaryDirectory() as temp:

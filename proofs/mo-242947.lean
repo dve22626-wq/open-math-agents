@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_242947
-import Mathlib
 
-namespace OMA.P_mo_242947
 
 open OMA.S_mo_242947
 
@@ -24,12 +22,7 @@ private theorem projection_iff {U V : Type} [NormedAddCommGroup U] [InnerProduct
     change ι (ι.adjoint (ι (ι.adjoint x))) = ι (ι.adjoint x)
     exact congrArg ι (congrArg (fun A : U →L[ℝ] U => A (ι.adjoint x)) hid)
 
-theorem main :
-    (∀ (U V : Type) [NormedAddCommGroup U] [InnerProductSpace ℝ U] [CompleteSpace U]
-      [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V] (ι : U →L[ℝ] V),
-      Function.Injective ι → (OrthogonalProjection (ι.comp ι.adjoint) ↔ Isometry ι)) ∧
-    (∃ ι : ℝ →L[ℝ] ℝ, Function.Injective ι ∧ HilbertSchmidt ι ∧
-      ¬ OrthogonalProjection (ι.comp ι.adjoint)) := by
+theorem OMA.solution : type_of% @OMA.S_mo_242947.main := by
   refine ⟨fun U V _ _ _ _ _ _ => projection_iff, ?_⟩
   let ι : ℝ →L[ℝ] ℝ := (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ
   have hi : Function.Injective ι := by
@@ -41,7 +34,3 @@ theorem main :
   · intro h
     have hnorm := ((AddMonoidHomClass.isometry_iff_norm ι).mp ((projection_iff ι hi).mp h)) (1 : ℝ)
     norm_num [ι, Real.norm_eq_abs] at hnorm
-
-end OMA.P_mo_242947
-
-theorem OMA.solution : type_of% @OMA.S_mo_242947.main := OMA.P_mo_242947.main

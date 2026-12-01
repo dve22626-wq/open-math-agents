@@ -10,12 +10,12 @@ namespace A100800Proof
 
 open OeisA100800 Nat Function Finset
 
-private lemma sum_low (d h : ℕ) (hd : d < 10) : sumDigits (d + 10 * h) = d + sumDigits h := by
+lemma sum_low (d h : ℕ) (hd : d < 10) : sumDigits (d + 10 * h) = d + sumDigits h := by
   by_cases H : d ≠ 0 ∨ h ≠ 0
   · rw [sumDigits, Nat.digits_add 10 (by decide) d h hd H]; rfl
-  · push Not at H; simp [H.1, H.2]
+  · grind
 
-private lemma sum_block (e h r : ℕ) (hr : r < 10 ^ e) :
+lemma sum_block (e h r : ℕ) (hr : r < 10 ^ e) :
     sumDigits (r + 10 ^ e * h) = sumDigits r + sumDigits h := by
   induction e generalizing r with
   | zero => simp_all [sumDigits]
@@ -26,7 +26,7 @@ private lemma sum_block (e h r : ℕ) (hr : r < 10 ^ e) :
       rw [mul_add, pow_succ', mul_assoc]; have := Nat.mod_add_div r 10; omega,
       sum_low _ _ hmod, ih _ hr', ← Nat.add_assoc, ← sum_low _ _ hmod, Nat.mod_add_div]
 
-private lemma sum_le (k x : ℕ) (hx : x < 10 ^ k) : sumDigits x ≤ 9 * k := by
+lemma sum_le (k x : ℕ) (hx : x < 10 ^ k) : sumDigits x ≤ 9 * k := by
   induction k generalizing x with
   | zero => simp_all [sumDigits]
   | succ k ih =>
@@ -34,33 +34,33 @@ private lemma sum_le (k x : ℕ) (hx : x < 10 ^ k) : sumDigits x ≤ 9 * k := by
     have := Nat.mod_lt x (by decide : 0 < 10)
     rw [← Nat.mod_add_div x 10, sum_low _ _ this]; omega
 
-private lemma dvd_sum_iff {g x : ℕ} (hg : g ∣ 9) : g ∣ sumDigits x ↔ g ∣ x :=
+lemma dvd_sum_iff {g x : ℕ} (hg : g ∣ 9) : g ∣ sumDigits x ↔ g ∣ x :=
   ((Nat.modEq_nine_digits_sum x).of_dvd hg).symm.dvd_iff (dvd_refl g)
 
-private def nines (p : ℕ) : ℕ → ℕ
+def nines (p : ℕ) : ℕ → ℕ
   | 0 => p
   | t + 1 => 9 + 10 * nines p t
 
-private lemma nines_sum (p t : ℕ) : sumDigits (nines p t) = sumDigits p + 9 * t := by
+lemma nines_sum (p t : ℕ) : sumDigits (nines p t) = sumDigits p + 9 * t := by
   induction t with
   | zero => simp [nines]
   | succ t ih => rw [nines, sum_low _ _ (by decide), ih]; omega
 
-private lemma nines_succ (p t : ℕ) : nines p t + 1 = 10 ^ t * (p + 1) := by
+lemma nines_succ (p t : ℕ) : nines p t + 1 = 10 ^ t * (p + 1) := by
   induction t with
   | zero => simp [nines]
   | succ t ih => rw [nines, pow_succ', Nat.mul_assoc, ← ih]; omega
 
-private inductive Flow (T h : ℕ) : ℕ → ℕ → Prop
+inductive Flow (T h : ℕ) : ℕ → ℕ → Prop
   | stay (r : ℕ) : Flow T h r r
   | step (r : ℕ) (hr : r < T) {y : ℕ} (tail : Flow T h (r + h + sumDigits r) y) : Flow T h r y
 
-private lemma Flow.trans {T h r z y : ℕ} (a : Flow T h r z) (b : Flow T h z y) : Flow T h r y := by
+lemma Flow.trans {T h r z y : ℕ} (a : Flow T h r z) (b : Flow T h z y) : Flow T h r y := by
   induction a with
   | stay => exact b
   | step r hr _ ih => exact .step r hr (ih b)
 
-private lemma Flow.shift {d h j r y : ℕ} (a : Flow (10 ^ d) (h + j) r y) (hj : j < 10) :
+lemma Flow.shift {d h j r y : ℕ} (a : Flow (10 ^ d) (h + j) r y) (hj : j < 10) :
     Flow (10 ^ (d + 1)) h (r + 10 ^ d * j) (y + 10 ^ d * j) := by
   have hsj : sumDigits j = j := by simpa [sumDigits] using sum_low j 0 hj
   induction a with
@@ -69,7 +69,7 @@ private lemma Flow.shift {d h j r y : ℕ} (a : Flow (10 ^ d) (h + j) r y) (hj :
     refine .step _ (by rw [pow_succ]; nlinarith [Nat.mul_le_mul_left (10 ^ d) (show j + 1 ≤ 10 by omega)]) ?_
     rw [sum_block _ _ _ hr, hsj]; convert ih using 1; omega
 
-private lemma Flow.activate {b p r y : ℕ} (H : Flow (10 ^ b) (sumDigits p) r y) :
+lemma Flow.activate {b p r y : ℕ} (H : Flow (10 ^ b) (sumDigits p) r y) :
     ∃ i, f^[i] (r + 10 ^ b * p) = y + 10 ^ b * p := by
   induction H with
   | stay => exact ⟨0, rfl⟩
@@ -78,14 +78,14 @@ private lemma Flow.activate {b p r y : ℕ} (H : Flow (10 ^ b) (sumDigits p) r y
     refine ⟨i + 1, ?_⟩
     rw [iterate_succ_apply, f, sum_block _ _ _ hr]; convert hi using 2; ring
 
-private def overshoot : ℕ → ℕ → ℕ → ℕ
+def overshoot : ℕ → ℕ → ℕ → ℕ
   | 0, h, r => if r = 0 then h - 1 else r - 1
   | d + 1, h, r =>
     let B := 10 ^ (d + 1)
     if B ≤ r then r - B else if B ≤ r + h then r + h + sumDigits r - B
     else Nat.rec r (fun j z => overshoot d (h + j) z) 10
 
-private lemma over_correct (d h r : ℕ) (hh : 0 < h) : Flow (10 ^ d) h r (overshoot d h r + 10 ^ d) := by
+lemma over_correct (d h r : ℕ) (hh : 0 < h) : Flow (10 ^ d) h r (overshoot d h r + 10 ^ d) := by
   induction d generalizing h r with
   | zero =>
     rw [pow_zero, overshoot]; split_ifs with hz
@@ -106,7 +106,7 @@ private lemma over_correct (d h r : ℕ) (hh : 0 < h) : Flow (10 ^ d) h r (overs
           ring
       simpa only [z, pow_succ] using H 10 (by decide)
 
-private lemma flow_bounds {b H r v g : ℕ} (F : Flow (10 ^ b) (9 * H) r v) (gg : g ∣ 9)
+lemma flow_bounds {b H r v g : ℕ} (F : Flow (10 ^ b) (9 * H) r v) (gg : g ∣ 9)
     (rd : g ∣ r) (hstart : r < 10 ^ b + 9 * (H + b)) : g ∣ v ∧ v < 10 ^ b + 9 * (H + b) := by
   induction F with
   | stay => exact ⟨rd, hstart⟩
@@ -114,7 +114,7 @@ private lemma flow_bounds {b H r v g : ℕ} (F : Flow (10 ^ b) (9 * H) r v) (gg 
     have := sum_le b x hx
     exact ih (dvd_add (dvd_add rd (dvd_mul_of_dvd_left gg _)) ((dvd_sum_iff gg).2 rd)) (by omega)
 
-private lemma route_exit {n H b r u : ℕ} (hn : 0 < n) (hh : 0 < H) (hB : 9 * (H + b) < 10 ^ b)
+lemma route_exit {n H b r u : ℕ} (hn : 0 < n) (hh : 0 < H) (hB : 9 * (H + b) < 10 ^ b)
     (hr : r < 10 ^ b) (rd : n.gcd 9 ∣ r) (ud : n.gcd 9 ∣ u) :
     let z := overshoot b (9 * H) r
     z < 10 ^ b ∧ n.gcd 9 ∣ z + 10 ^ b ∧ ∃ t < n, z + 10 ^ b + sumDigits z + 9 * H + 1 ≡ u + 9 * t [MOD n] := by
@@ -138,18 +138,17 @@ private lemma route_exit {n H b r u : ℕ} (hn : 0 < n) (hh : 0 < H) (hB : 9 * (
   obtain ⟨j, hj⟩ := (Nat.modEq_iff_exists_eq_add (by dsimp [w]; nlinarith)).1 w9.symm
   exact ⟨j % n, Nat.mod_lt _ hn, wn.symm.trans (hj ▸ ((Nat.mod_modEq j n).symm.mul_left 9).add_left u)⟩
 
-private def cap (n k s : ℕ) : ℕ := s + (s - n * k) * k
-private def lowGap (b t : ℕ) := 10 ^ b * (10 ^ t - 1)
-private def prefixUp (t q : ℕ) := nines (10 * q) t
+def cap (n k s : ℕ) : ℕ := s + (s - n * k) * k
+def lowGap (b t : ℕ) := 10 ^ b * (10 ^ t - 1)
+def prefixUp (t q : ℕ) := nines (10 * q) t
 
-private lemma prefix_eq (t q : ℕ) : prefixUp t q = (10 ^ t - 1) + 10 ^ (t + 1) * q := by
+lemma prefix_eq (t q : ℕ) : prefixUp t q = (10 ^ t - 1) + 10 ^ (t + 1) * q := by
   have hs := nines_succ (10 * q) t
   change prefixUp t q + 1 = _ at hs
   rw [Nat.mul_add, mul_one] at hs; rw [pow_succ]
-  have hp : 1 ≤ 10 ^ t := Nat.one_le_pow _ _ (by decide)
-  nlinarith [Nat.sub_add_cancel hp]
+  grind
 
-private lemma cover {n : ℕ} (hn : 0 < n) (k s b H : ℕ) (S : Finset (ℕ × ℕ)) (hc : S.card ≤ cap n k s)
+lemma cover {n : ℕ} (hn : 0 < n) (k s b H : ℕ) (S : Finset (ℕ × ℕ)) (hc : S.card ≤ cap n k s)
     (hh : n * s < H) (hB : 9 * (H + b) < 10 ^ b)
     (hg : ∀ w ∈ S, w.1 < 10 ^ b ∧ n.gcd 9 ∣ w.1 ∧ n.gcd 9 ∣ w.2) :
     ∃ p, 0 < p ∧ sumDigits p = 9 * H ∧ p < 10 ^ (H + s) ∧
@@ -168,8 +167,7 @@ private lemma cover {n : ℕ} (hn : 0 < n) (k s b H : ℕ) (S : Finset (ℕ × �
     have exits (w) (hw : w ∈ S) : z w < 10 ^ b ∧ n.gcd 9 ∣ z w + 10 ^ b ∧ ∃ t < n, fits w t :=
       route_exit hn (by omega) hB (hg w hw).1 (hg w hw).2.1 (hg w hw).2.2
     let pick (w : ℕ × ℕ) := if hw : w ∈ S then Nat.find (exits w hw).2.2 else 0
-    have picked (w) (hw : w ∈ S) : pick w < n ∧ fits w (pick w) := by
-      dsimp only [pick]; rw [dif_pos hw]; exact Nat.find_spec (exits w hw).2.2
+    have picked (w) (hw : w ∈ S) : pick w < n ∧ fits w (pick w) := by grind
     obtain ⟨t, ht, htc⟩ : ∃ t < n, (S.filter fun w => pick w ≠ t).card ≤ cap n k s := by
       by_cases h : S.card ≤ cap n k s
       · exact ⟨0, hn, (card_filter_le ..).trans h⟩
@@ -182,15 +180,12 @@ private lemma cover {n : ℕ} (hn : 0 < n) (k s b H : ℕ) (S : Finset (ℕ × �
       by_contra! he
       have H' := card_le_mul_card_image_of_maps_to (s := S) (t := range n) (f := pick)
         (fun a ha => mem_range.2 (picked a ha).1) d fun j hj => by
-          have bad := he j (mem_range.1 hj)
           have := card_filter_add_card_filter_not (s := S) (fun w => pick w = j)
-          simp only [ne_eq] at bad; omega
-      rw [card_range] at H'; omega
-    have htH : t ≤ H := by omega
+          grind
+      grind
     let move (w : ℕ × ℕ) := (z w + 10 ^ b + lowGap b t, w.2 + lowGap b t)
     let U := (S.filter fun w => pick w ≠ t).image move
     have h10t : 0 < 10 ^ t := by positivity
-    have h10b : 0 < 10 ^ b := by positivity
     have hUg (w) (hw : w ∈ U) : w.1 < 10 ^ (b + (t + 1)) ∧ n.gcd 9 ∣ w.1 ∧ n.gcd 9 ∣ w.2 := by
       obtain ⟨v, hv, rfl⟩ := mem_image.1 hw
       have hvS := (mem_filter.1 hv).1; have eg := exits v hvS
@@ -201,7 +196,7 @@ private lemma cover {n : ℕ} (hn : 0 < n) (k s b H : ℕ) (S : Finset (ℕ × �
       have gd := (Nat.gcd_dvd_right n 9).trans hgap
       refine ⟨?_, dvd_add eg.2.1 gd, dvd_add (hg v hvS).2.2 gd⟩
       have := Nat.le_mul_of_pos_right (10 ^ b) h10t
-      dsimp [move, lowGap]; rw [Nat.mul_sub, mul_one, pow_add, pow_succ, ← Nat.mul_assoc]; omega
+      dsimp [move, lowGap]; rw [Nat.mul_sub, pow_add, pow_succ, ← Nat.mul_assoc]; omega
     have hroom : 9 * ((H - t) + (b + (t + 1))) < 10 ^ (b + (t + 1)) := by
       rw [pow_add, pow_succ, ← Nat.mul_assoc]; have := Nat.le_mul_of_pos_right (10 ^ b) h10t; omega
     obtain ⟨q, hq, hqw, hql, allq⟩ := ih (b + (t + 1)) (H - t) U (card_image_le.trans htc) (by omega) hroom hUg
@@ -211,7 +206,7 @@ private lemma cover {n : ℕ} (hn : 0 < n) (k s b H : ℕ) (S : Finset (ℕ × �
     have hpshort : prefixUp t q < 10 ^ (H + (s + 1)) := by
       rw [show H + (s + 1) = (t + 1) + (H - t + s) by omega, pow_add, prefix_eq]
       have hx := Nat.mul_le_mul_left (10 ^ (t + 1)) (show q + 1 ≤ 10 ^ (H - t + s) by omega)
-      rw [Nat.mul_add_one] at hx; rw [pow_succ] at *; omega
+      grind
     refine ⟨prefixUp t q, by rw [prefix_eq]; positivity, hpw, hpshort, fun w hw => ?_⟩
     have F := over_correct b (9 * H) w.1 (by omega)
     rw [← hpw] at F; obtain ⟨j, hj⟩ := F.activate; rw [hpw] at hj
@@ -223,8 +218,7 @@ private lemma cover {n : ℕ} (hn : 0 < n) (k s b H : ℕ) (S : Finset (ℕ × �
       have hs : z w + 10 ^ b + 10 ^ b * prefixUp t q = z w + 10 ^ b * (prefixUp t q + 1) := by ring
       have H1 : z w + 10 ^ b + sumDigits (z w) + (9 * (H - t) + 1) ≡ w.2 [MOD n] := by
         apply Nat.ModEq.add_left_cancel (Nat.ModEq.refl (9 * t))
-        simpa only [show 9 * t + (z w + 10 ^ b + sumDigits (z w) + (9 * (H - t) + 1)) =
-          z w + 10 ^ b + sumDigits (z w) + 9 * H + 1 by omega, Nat.add_comm (9 * t) w.2] using win
+        grind
       have hpa : sumDigits (prefixUp t q + 1) = sumDigits q + 1 := by
         unfold prefixUp; rw [nines_succ, hsh, Nat.add_comm (10 * q) 1, sum_low 1 q (by decide), Nat.add_comm]
       unfold f; rw [hs, sum_block b (prefixUp t q + 1) (z w) (exits w hw).1, hpa, hqw, ← hs]
@@ -247,14 +241,10 @@ theorem main : type_of% @OeisA100800.conjecture := by
   have hc : (E + 1) * (n + 1) ≤ cap n k s := by
     change (E + 1) * (n + 1) ≤ s + (s - n * k) * k
     rw [show s - n * k = n * k by dsimp [s]; omega]
-    dsimp [E, b, H, s, k]
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn0
-    nlinarith [Nat.zero_le (m ^ 2), Nat.zero_le (m ^ 3), Nat.zero_le (m ^ 4), Nat.zero_le (m ^ 5)]
+    grind
   let S := (range (E + 1) ×ˢ range (n + 1)).filter fun w => n.gcd 9 ∣ w.1 ∧ n.gcd 9 ∣ w.2
   have Hcard : S.card ≤ cap n k s := (card_filter_le ..).trans (by simpa using hc)
-  have Hgood (w) (hw : w ∈ S) : w.1 < 10 ^ b ∧ n.gcd 9 ∣ w.1 ∧ n.gcd 9 ∣ w.2 := by
-    obtain ⟨hb, hd⟩ := mem_filter.1 hw
-    exact ⟨lt_of_lt_of_le (mem_range.1 (mem_product.1 hb).1) (by dsimp [E, b] at large ⊢; omega), hd⟩
+  have Hgood (w) (hw : w ∈ S) : w.1 < 10 ^ b ∧ n.gcd 9 ∣ w.1 ∧ n.gcd 9 ∣ w.2 := by grind
   obtain ⟨p, hp, hpw, hpl, allp⟩ := cover hn k s b H S Hcard (by dsimp [H]; omega)
     (by dsimp [b] at large ⊢; omega) Hgood
   let A := 10 ^ b * p

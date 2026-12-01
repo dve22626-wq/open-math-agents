@@ -1,18 +1,11 @@
 import OMAStatements.S_mo_459829
 
-namespace OMA.P_mo_459829
 
 open OMA.S_mo_459829
 
 open CategoryTheory
 
-theorem main :
-    ∀ (R J ι : Type) [CommRing R] [SmallCategory J] (F : ι → J ⥤ ModuleCat R)
-      (s : Finset J), (∀ j, ∃ k ∈ s, Nonempty (k ⟶ j)) →
-      ∀ x : (j : J) → Π₀ i, (F i).obj j,
-        (∀ j k (f : j ⟶ k) i, (F i).map f (x j i) = x k i) →
-        ∃! y : Π₀ i, ModuleCat.sectionsSubmodule (F i),
-          ∀ j i, (y i).1 j = x j i := by
+theorem OMA.solution : type_of% @OMA.S_mo_459829.main := by
   classical
   intro R J ι _ _ F s hs x hcomp
   let v (i : ι) : ModuleCat.sectionsSubmodule (F i) :=
@@ -40,7 +33,3 @@ theorem main :
   apply Subtype.ext
   funext j
   exact hz j i
-
-end OMA.P_mo_459829
-
-theorem OMA.solution : type_of% @OMA.S_mo_459829.main := OMA.P_mo_459829.main

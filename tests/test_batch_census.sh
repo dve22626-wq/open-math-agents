@@ -38,10 +38,17 @@ case $url in
   *actions/artifacts\?name=*) [[ -n ${FAIL_ARTIFACTS:-} ]] && { echo 'HTTP 502' >&2; exit 1; } ;;&
   *actions/artifacts\?name=bcensus*)
     if [[ -n ${NO_CHECKPOINT:-} ]]; then body='{"artifacts":[]}'
+    elif [[ -n ${EARLY_FIXTURE:-} ]]; then
+      body='{"artifacts":[{"id":9,"expired":false,"workflow_run":{"id":9}},{"id":8,"expired":false,"workflow_run":{"id":8}},{"id":1,"expired":false,"workflow_run":{"id":7}}]}'
     else body='{"artifacts":[{"id":1,"expired":false,"workflow_run":{"id":7}}]}'; fi ;;
+  *actions/artifacts\?name=bv-0*)
+    if [[ ${EARLY_FIXTURE:-} == yes ]]; then body='{"artifacts":[{"id":2,"expired":false,"workflow_run":{"id":7}}]}'
+    else body='{"artifacts":[]}'; fi ;;
   *actions/artifacts\?name=*) body='{"artifacts":[]}' ;;
   */actions/runs/7) body='{"id":7,"path":".github/workflows/batch-check.yml","head_branch":"main","event":"schedule","repository":{"full_name":"o/r"},"head_repository":{"full_name":"o/r"}}' ;;
+  */actions/runs/8) body='{"id":8,"path":".github/workflows/batch-check.yml","head_branch":"main","event":"pull_request","repository":{"full_name":"o/r"},"head_repository":{"full_name":"o/r"}}' ;;
   */actions/artifacts/1/zip) cat "${CHECKPOINT_ZIP:-$FAKE/prev/prev.zip}"; exit 0 ;;
+  */actions/artifacts/2/zip) cat "$FAKE/prev/prev.zip"; exit 0 ;;
   *check-proof.yml/runs\?status=*)
     # FAIL_FIRST: the first attempt of every slice of that status fails; FAIL_ALWAYS: every attempt does
     if [[ -n ${FAIL_ALWAYS:-} && $url == *status=$FAIL_ALWAYS* ]]; then exit 1; fi
@@ -81,6 +88,16 @@ cat > "$T/bin/date" <<'EOF'
 if [[ $* == '-u +%s' ]]; then echo "$FIXTURE_NOW"; else exec "$REAL_DATE" "$@"; fi
 EOF
 chmod +x "$T/bin/date"
+early_seed() {
+  PATH="$T/bin:$PATH" FAKE=$T GH_TOKEN=x REPO=o/r OUT="$T/early" GITHUB_RUN_ID=9 \
+    EARLY_FIXTURE="$1" bash "$repo/tools/batch_census.sh" --early-seed
+}
+early_seed yes
+[[ -f "$T/early/census/rej.tsv" && -f "$T/early/shard/done.tsv" ]]
+! grep -qE '/actions/runs/9|/actions/artifacts/(8|9)/zip|check-proof.yml' "$T/calls"
+rm -rf "$T/early"
+if early_seed no-shard; then echo 'accepted an incomplete early seed'; exit 1; fi
+: > "$T/calls"
 PATH="$T/bin:$PATH" FAKE=$T GH_TOKEN=x REPO=o/r OUT="$T/out" MAX_SHARDS=2 GITHUB_SERVER_URL="$T/nowhere" \
   bash "$repo/tools/batch_census.sh" > "$T/log" 2>&1 || { cat "$T/log"; exit 1; }
 rej="$T/out/rej.tsv"

@@ -12,116 +12,74 @@ import OMAStatements.S_oeis_a294365
 -- a(n+1)/a(n) = phi + d(n)/a(n).
 
 namespace OMA.K294365
-
 open Filter Topology
 
-/-- The shifted ratio `(n + 1) ^ 2 / (3 / 2) ^ n` tends to zero. -/
-lemma poly_over_exp :
-    Tendsto (fun n : ℕ => ((n : ℝ) + 1) ^ 2 / ((3 : ℝ) / 2) ^ n) atTop (𝓝 0) := by
-  have h := tendsto_pow_const_div_const_pow_of_one_lt 2 (show (1 : ℝ) < 3 / 2 by norm_num)
-  have h2 := (tendsto_add_atTop_iff_nat 1).mpr h
-  have h3 := h2.const_mul ((3 : ℝ) / 2)
-  rw [mul_zero] at h3
-  refine h3.congr fun n => ?_
+lemma P : Tendsto (fun n : ℕ => ((n : ℝ) + 1) ^ 2 / ((3 : ℝ) / 2) ^ n) atTop (𝓝 0) := by
+  have := ((tendsto_add_atTop_iff_nat 1).mpr (tendsto_pow_const_div_const_pow_of_one_lt 2
+    (show (1 : ℝ) < 3 / 2 by norm_num))).const_mul (3 / 2)
+  rw [mul_zero] at this
+  refine this.congr fun n => ?_
   push_cast
   field_simp
   ring
 
-/-- A Fibonacci-type recurrence with a perturbation of linear size has consecutive ratios that
-tend to the golden ratio. -/
-lemma ratio_tendsto (a p : ℕ → ℕ) (C : ℕ) (h0 : 1 ≤ a 0) (h1 : 2 ≤ a 1)
+lemma R (a p : ℕ → ℕ) (C : ℕ) (h0 : 1 ≤ a 0) (h1 : 2 ≤ a 1)
     (hrec : ∀ n, a (n + 2) = a (n + 1) + a n + p n) (hp : ∀ n, p n ≤ C * (n + 1)) :
-    Tendsto (fun n : ℕ => (a (n + 1) : ℝ) / (a n : ℝ)) atTop (𝓝 ((1 + Real.sqrt 5) / 2)) := by
-  have hphi : ((1 + Real.sqrt 5) / 2 : ℝ) = Real.goldenRatio := rfl
-  rw [hphi]
-  -- exponential growth
-  have hgrow : ∀ n, ((3 : ℝ) / 2) ^ n ≤ (a n : ℝ) ∧ ((3 : ℝ) / 2) ^ (n + 1) ≤ (a (n + 1) : ℝ) := by
+    Tendsto (fun n : ℕ => (a (n + 1) : ℝ) / a n) atTop (𝓝 Real.goldenRatio) := by
+  have r (n) : (a (n + 1 + 1) : ℝ) = a (n + 1) + a n + p n := mod_cast hrec n
+  have g : ∀ n, ((3 : ℝ) / 2) ^ n ≤ a n ∧ ((3 : ℝ) / 2) ^ (n + 1) ≤ a (n + 1) := by
     intro n
     induction n with
     | zero =>
-      constructor
-      · simpa using (show (1 : ℝ) ≤ (a 0 : ℝ) by exact_mod_cast h0)
-      · have : (2 : ℝ) ≤ (a 1 : ℝ) := by exact_mod_cast h1
-        simp only [zero_add, pow_one]
-        linarith
+      have : (2 : ℝ) ≤ a 1 := mod_cast h1
+      exact ⟨by simpa using (mod_cast h0 : (1 : ℝ) ≤ a 0), by linarith⟩
     | succ n ih =>
-      refine ⟨ih.2, ?_⟩
-      have hr : (a (n + 2) : ℝ) = (a (n + 1) : ℝ) + (a n : ℝ) + (p n : ℝ) := by
-        exact_mod_cast hrec n
-      have hpn : (0 : ℝ) ≤ (p n : ℝ) := Nat.cast_nonneg _
-      have hpos : (0 : ℝ) < ((3 : ℝ) / 2) ^ n := by positivity
-      rw [show n + 1 + 1 = n + 2 by ring, hr]
-      have e1 : ((3 : ℝ) / 2) ^ (n + 2) = ((3 : ℝ) / 2) ^ n * (9 / 4) := by ring
-      have e2 : ((3 : ℝ) / 2) ^ (n + 1) = ((3 : ℝ) / 2) ^ n * (3 / 2) := by ring
-      rw [e1]
-      rw [e2] at ih
-      nlinarith [ih.1, ih.2]
-  have hpos : ∀ n, (0 : ℝ) < (a n : ℝ) := fun n =>
-    lt_of_lt_of_le (by positivity) (hgrow n).1
-  -- the defect `d n = a (n + 1) - φ a n`
-  set d : ℕ → ℝ := fun n => (a (n + 1) : ℝ) - Real.goldenRatio * (a n : ℝ) with hd
-  have hdrec : ∀ n, d (n + 1) = Real.goldenConj * d n + (p n : ℝ) := by
-    intro n
-    have hr : (a (n + 2) : ℝ) = (a (n + 1) : ℝ) + (a n : ℝ) + (p n : ℝ) := by
-      exact_mod_cast hrec n
-    have hs : Real.goldenRatio + Real.goldenConj = 1 := Real.goldenRatio_add_goldenConj
-    have hm : Real.goldenRatio * Real.goldenConj = -1 := Real.goldenRatio_mul_goldenConj
-    simp only [hd]
-    rw [show n + 1 + 1 = n + 2 by ring, hr]
-    have e3 : Real.goldenConj = 1 - Real.goldenRatio := by linarith
-    rw [e3] at hm ⊢
-    nlinarith [hm]
-  have hconj : |Real.goldenConj| ≤ 1 := by
-    rw [abs_le]
-    exact ⟨Real.neg_one_lt_goldenConj.le, (Real.goldenConj_neg.trans zero_lt_one).le⟩
-  set E : ℝ := |d 0| + (C : ℝ) with hE
-  have hE0 : 0 ≤ E := by positivity
-  have hEC : (C : ℝ) ≤ E := le_add_of_nonneg_left (abs_nonneg (d 0))
+      obtain ⟨u, v⟩ := ih
+      rw [r]
+      simp only [pow_succ] at v ⊢
+      exact ⟨v, by nlinarith [(p n).cast_nonneg (α := ℝ), pow_pos (by norm_num : (0 : ℝ) < 3 / 2) n]⟩
+  have hpos n : (0 : ℝ) < a n := (by positivity : (0 : ℝ) < (3 / 2) ^ n).trans_le (g n).1
+  set d : ℕ → ℝ := fun n => a (n + 1) - Real.goldenRatio * a n with hd
+  set E : ℝ := |d 0| + C
   have hdb : ∀ n : ℕ, |d n| ≤ E * ((n : ℝ) + 1) ^ 2 := by
     intro n
     induction n with
-    | zero => simp [hE, Nat.cast_nonneg C]
+    | zero => simp [E]
     | succ n ih =>
-      have hstep := abs_add_le (Real.goldenConj * d n) (p n : ℝ)
-      rw [← hdrec n, abs_mul, abs_of_nonneg (Nat.cast_nonneg (p n) : (0 : ℝ) ≤ (p n : ℝ))] at hstep
-      have hcontract := mul_le_mul_of_nonneg_right hconj (abs_nonneg (d n))
-      have hpC : (p n : ℝ) ≤ (C : ℝ) * ((n : ℝ) + 1) := by exact_mod_cast hp n
-      have hcap := mul_le_mul_of_nonneg_right hEC (by positivity : 0 ≤ (n : ℝ) + 1)
+      have h := abs_add_le (Real.goldenConj * d n) (p n)
+      rw [show Real.goldenConj * d n + p n = d (n + 1) by
+        simp only [hd]; rw [r]; linear_combination (a (n + 1) : ℝ) * Real.goldenRatio_add_goldenConj
+          - (a n : ℝ) * Real.goldenRatio_mul_goldenConj, abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ p n)] at h
+      have := mul_le_mul_of_nonneg_right (abs_le.2 ⟨Real.neg_one_lt_goldenConj.le,
+        (Real.goldenConj_neg.trans zero_lt_one).le⟩) (abs_nonneg (d n))
+      have : (p n : ℝ) ≤ C * (n + 1) := mod_cast hp n
+      have := mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (abs_nonneg (d 0)) : (C : ℝ) ≤ E)
+        (by positivity : 0 ≤ (n : ℝ) + 1)
       push_cast
-      nlinarith [mul_nonneg hE0 (Nat.cast_nonneg n)]
-  -- the ratio is `φ + d n / a n`
-  have hratio : ∀ n : ℕ, (a (n + 1) : ℝ) / (a n : ℝ) = Real.goldenRatio + d n / (a n : ℝ) := by
-    intro n
-    have := (hpos n).ne'
-    simp only [hd]
-    field_simp
-    ring
-  have hzero : Tendsto (fun n : ℕ => d n / (a n : ℝ)) atTop (𝓝 0) := by
-    have hbound : Tendsto (fun n : ℕ => E * (((n : ℝ) + 1) ^ 2 / ((3 : ℝ) / 2) ^ n)) atTop (𝓝 0) := by
-      have := poly_over_exp.const_mul E
-      rwa [mul_zero] at this
-    refine squeeze_zero_norm (fun n => ?_) hbound
+      nlinarith [mul_nonneg (by positivity : 0 ≤ E) (Nat.cast_nonneg (α := ℝ) n)]
+  have hz : Tendsto (fun n : ℕ => d n / a n) atTop (𝓝 0) := by
+    have := P.const_mul E
+    rw [mul_zero] at this
+    refine squeeze_zero_norm (fun n => ?_) this
     rw [Real.norm_eq_abs, abs_div, abs_of_pos (hpos n)]
-    have hg := (hgrow n).1
-    have hgp : (0 : ℝ) < ((3 : ℝ) / 2) ^ n := by positivity
-    calc |d n| / (a n : ℝ) ≤ E * ((n : ℝ) + 1) ^ 2 / (a n : ℝ) :=
-          div_le_div_of_nonneg_right (hdb n) (hpos n).le
-      _ ≤ E * ((n : ℝ) + 1) ^ 2 / ((3 : ℝ) / 2) ^ n :=
-          div_le_div_of_nonneg_left (by positivity) hgp hg
-      _ = E * (((n : ℝ) + 1) ^ 2 / ((3 : ℝ) / 2) ^ n) := by ring
-  have hfin : Tendsto (fun n : ℕ => Real.goldenRatio + d n / (a n : ℝ)) atTop
-      (𝓝 (Real.goldenRatio + 0)) := tendsto_const_nhds.add hzero
-  rw [add_zero] at hfin
-  exact hfin.congr fun n => (hratio n).symm
+    calc |d n| / a n ≤ E * ((n : ℝ) + 1) ^ 2 / a n := div_le_div_of_nonneg_right (hdb n) (hpos n).le
+      _ ≤ E * ((n : ℝ) + 1) ^ 2 / (3 / 2) ^ n :=
+          div_le_div_of_nonneg_left (by positivity) (by positivity) (g n).1
+      _ = _ := by ring
+  have := (tendsto_const_nhds (x := Real.goldenRatio)).add hz
+  rw [add_zero] at this
+  refine this.congr fun n => ?_
+  have := (hpos n).ne'
+  simp only [hd]
+  field_simp
+  ring
 
-/-- The complement of a sequence with gaps of size at least two grows at most like `2 n + 2`. -/
-lemma compl_bound (a b : ℕ → ℕ) (ha : StrictMono a) (hb : StrictMono b)
+lemma B (a b : ℕ → ℕ) (ha : StrictMono a) (hb : StrictMono b)
     (hpart : ∀ m : ℕ, 0 < m → (m ∈ Set.range a ↔ m ∉ Set.range b))
     (hgap : ∀ k, a k + 2 ≤ a (k + 1)) (hb0 : b 0 = 2) : ∀ n, b n ≤ 2 * n + 2 := by
   have hnot (m : ℕ) : ¬ (m ∈ Set.range a ∧ m + 1 ∈ Set.range a) := by
     rintro ⟨⟨i, hi⟩, ⟨j, hj⟩⟩
-    have hij : i < j := ha.lt_iff_lt.mp (by omega)
-    have := ha.monotone (show i + 1 ≤ j from hij)
+    have := ha.monotone (show i + 1 ≤ j from ha.lt_iff_lt.mp (by omega))
     have := hgap i
     omega
   intro n
@@ -130,9 +88,7 @@ lemma compl_bound (a b : ℕ → ℕ) (ha : StrictMono a) (hb : StrictMono b)
   | succ n ih =>
     have hs (m : ℕ) (hm : b n < m) (hna : m ∉ Set.range a) : b (n + 1) ≤ m := by
       by_contra! hmb
-      obtain ⟨j, rfl⟩ : m ∈ Set.range b := by
-        by_contra hcontr
-        exact hna ((hpart m (by omega)).mpr hcontr)
+      obtain ⟨j, rfl⟩ : m ∈ Set.range b := by_contra fun h => hna ((hpart m (by omega)).mpr h)
       have := hb.lt_iff_lt.mp hm
       have := hb.lt_iff_lt.mp hmb
       omega
@@ -142,44 +98,20 @@ lemma compl_bound (a b : ℕ → ℕ) (ha : StrictMono a) (hb : StrictMono b)
     · have := hs (b n + 1) (by omega) h
       omega
 
-theorem result (a b : ℕ → ℕ) (ha : StrictMono a) (hb : StrictMono b)
-    (hpart : ∀ m : ℕ, 0 < m → (m ∈ Set.range a ↔ m ∉ Set.range b))
-    (ha0 : a 0 = 1) (ha1 : a 1 = 3) (hb0 : b 0 = 2) (_hb1 : b 1 = 4)
-    (hrec : ∀ n : ℕ, 2 ≤ n → a n = a (n - 1) + a (n - 2) + b (n - 1) + n) :
-    Tendsto (fun n : ℕ => (a (n + 1) : ℝ) / (a n : ℝ)) atTop (𝓝 ((1 + Real.sqrt 5) / 2)) := by
-  have hrec' : ∀ n, a (n + 2) = a (n + 1) + a n + (b (n + 1) + 1 * n + 2) := by
-    intro n
-    have h := hrec (n + 2) (by omega)
-    rw [show n + 2 - 1 = n + 1 by omega, show n + 2 - 2 = n by omega] at h
-    omega
-  have hb2 : ∀ n, 2 ≤ b n := by
-    intro n
-    have := hb.monotone (Nat.zero_le n)
-    omega
-  have hapos : ∀ n, 1 ≤ a n := by
-    intro n
-    have := ha.monotone (Nat.zero_le n)
-    omega
-  have hgap : ∀ k, a k + 2 ≤ a (k + 1) := by
-    intro k
-    cases k with
-    | zero =>
-      show a 0 + 2 ≤ a 1
-      omega
-    | succ k =>
-      have h := hrec' k
-      have h2 := hb2 (k + 1)
-      have h3 := hapos k
-      rw [show k + 1 + 1 = k + 2 by ring]
-      omega
-  have hbb := compl_bound a b ha hb hpart hgap hb0
-  refine ratio_tendsto a (fun n => b (n + 1) + 1 * n + 2) 7 (by omega) (by omega) hrec' ?_
-  intro n
-  have h := hbb (n + 1)
-  show b (n + 1) + 1 * n + 2 ≤ 7 * (n + 1)
-  omega
-
 end OMA.K294365
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a294365.main :=
-  fun a b ha hb hpart ha0 ha1 hb0 hb1 hrec => OMA.K294365.result a b ha hb hpart ha0 ha1 hb0 hb1 hrec
+theorem OMA.solution : type_of% @OMA.S_oeis_a294365.main := fun a b ha hb hpart ha0 ha1 hb0 _ hrec => by
+  have hr n : a (n + 2) = a (n + 1) + a n + (b (n + 1) + n + 2) := by
+    have := hrec (n + 2) (by omega)
+    simp at this
+    omega
+  have hb2 n : 2 ≤ b n := hb0 ▸ hb.monotone (Nat.zero_le n)
+  have := OMA.K294365.B a b ha hb hpart (fun k => by
+    cases k
+    · norm_num [ha0, ha1]
+    · rename_i k
+      have := hb2 (k + 1)
+      have := ha.monotone (Nat.zero_le k)
+      rw [hr]
+      omega) hb0
+  exact OMA.K294365.R a _ 7 (by omega) (by omega) hr fun n => by have := this (n + 1); omega

@@ -2,8 +2,6 @@ import FormalConjectures.Arxiv.«1609.08688».sIncreasingrTuples
 
 -- Shorter proof of Arxiv.1609.08688.maximalLength_four (first proved by @Genbox, #396).
 -- Exhaustive kernel search: no 2-increasing chain of 9 triples in [1,4]^3; an explicit chain of 8.
-namespace OMA.M4
-
 open Arxiv.«1609.08688»
 
 def l (a b : ℕ × ℕ × ℕ) : Bool :=
@@ -15,7 +13,7 @@ def n : ℕ → List (ℕ × ℕ × ℕ) → Bool
 
 def L := [1, 2, 3, 4]
 
-def T := L.flatMap fun x => L.flatMap fun y => L.map ((x, y, ·))
+def T := L ×ˢ L ×ˢ L
 
 def f (a : Fin 3 → ℕ) := (a 0, a 1, a 2)
 
@@ -29,19 +27,13 @@ theorem S : ∀ (s : List _) k c, n k c → s.Pairwise (l · ·) → (∀ a ∈ 
 
 theorem K : n 9 T := by decide +kernel
 
-theorem M : maximalLength 4 = 8 := by
+theorem OMA.solution : type_of% @Arxiv.«1609.08688».maximalLength_four := by
   refine IsGreatest.csSup_eq ⟨⟨[![1, 1, 1], ![1, 2, 2], ![2, 1, 3], ![2, 2, 4], ![3, 3, 1], ![3, 4, 2],
     ![4, 3, 3], ![4, 4, 4]], by simp [Set.range_subset_iff, Fin.forall_fin_succ], by
       unfold IsIncreasing₂ lt₂; decide, rfl⟩, ?_⟩
   rintro _ ⟨s, r, h, rfl⟩
   have := S (s.map f) 9 T K (List.pairwise_map.2 <| h.imp fun {a b} ⟨i, j, h, x, y⟩ => by
-    fin_cases i <;> fin_cases j <;> simp_all [l, f]) fun _ h => by
-    obtain ⟨a, m, rfl⟩ := List.mem_map.1 h
+    fin_cases i <;> fin_cases j <;> simp_all [l, f]) (List.forall_mem_map.2 fun a m => by
     have h (i : Fin 3) : a i ∈ L := by have := r a m ⟨i, rfl⟩; simp [L] at *; omega
-    simp only [T, f, List.mem_flatMap, List.mem_map]
-    exact ⟨_, h 0, _, h 1, _, h 2, rfl⟩
+    simp [T, f, List.mem_product, h])
   simp at this; omega
-
-end OMA.M4
-
-theorem OMA.solution : type_of% @Arxiv.«1609.08688».maximalLength_four := OMA.M4.M

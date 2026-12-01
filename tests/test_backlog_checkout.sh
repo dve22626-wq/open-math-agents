@@ -45,7 +45,7 @@ chmod +x "$scratch/bin/gh"
 make_pass() {
   local pass=$1
   mkdir -p "$pass/base/tools"
-  cp "$repo/tools/backlog_pass.sh" "$repo/tools/flagged_hold.sh" "$pass/base/tools/"
+  cp "$repo"/tools/{backlog_pass.sh,flagged_hold.sh,merger_spacing.sh} "$pass/base/tools/"
   cat > "$pass/base/tools/lint.py" <<'PY'
 import os
 import sys

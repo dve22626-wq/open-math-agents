@@ -134,3 +134,56 @@ runner second_successor
 state_load
 cmp "$tmp/checked/writer-turns/900.1" "$ROOT/writer-turns/900.1"
 grep -Fxq "$row" "$ROOT/queue.tsv"
+
+# A cold merger must wait when ownership is unknown, then use normal recovery
+# once it has a definitive answer about the owner ref.
+source <(sed -n '/^configure_durable_writer() {/,/^}$/p' "$repo/tools/merger_loop.sh")
+attempts="$tmp/writer-lookups"
+timeout() {
+  if [[ " $* " == *" ls-remote "* && $(wc -l < "$attempts") -lt 3 ]]; then
+    echo failure >> "$attempts"; return 124
+  fi
+  command timeout "$@"
+}
+sleep() { :; }
+touch "$attempts"
+export OMA_DEDICATED_WRITER_STORE=1
+END=$(( $(date +%s) + 60 ))
+configure_durable_writer
+test "$OMA_DEDICATED_WRITER_STORE" = 0
+test "$(wc -l < "$attempts")" -eq 3
+unset -f timeout sleep
+unset OMA_DEDICATED_WRITER_STORE
+
+runner rollback_source
+cp -R "$repo/tools/." "$ROOT/base/tools/"
+git -C "$ROOT/base" symbolic-ref HEAD refs/heads/main
+git -C "$ROOT/base" add tools
+git -C "$ROOT/base" -c user.name=fixture -c user.email=fixture@example.test commit -qm 'Fixture merger'
+git -C "$ROOT/base" push -q origin HEAD:refs/heads/main
+owner=$(git -C "$ROOT/base" rev-parse HEAD)
+git -C "$ROOT/base" push -q origin "$owner:refs/heads/merger-writer-owner"
+mkdir "$tmp/rollback-bin"
+printf '#!/usr/bin/env bash\nexit 1\n' > "$tmp/rollback-bin/gh"
+printf '#!/usr/bin/env bash\ntouch ./unexpected-psql\nexit 1\n' > "$tmp/rollback-bin/psql"
+chmod +x "$tmp/rollback-bin/"*
+cold_merger() (
+  cd "$ROOT"
+  env -u GITHUB_RUN_ID -u OMA_APP_ID -u OMA_APP_KEY -u MERGER_RESUME \
+    "PATH=$tmp/rollback-bin:$PATH" MERGER_SECONDS=0 GH_TOKEN=fixture REPO=fixture/local \
+    "OMA_WRITER_PG_URL=$1" bash base/tools/merger_loop.sh > startup.log 2>&1
+)
+runner before_retirement
+git -C "$ROOT/base" fetch -q origin main
+git -C "$ROOT/base" reset -q --hard FETCH_HEAD
+if cold_merger ''; then echo 'merger started with an unreconciled owner' >&2; exit 1; fi
+grep -q 'durable writer recovery requires the configured store' "$ROOT/startup.log"
+git -C "$ROOT/base" push -q "--force-with-lease=refs/heads/merger-writer-owner:$owner" origin :refs/heads/merger-writer-owner
+runner after_retirement
+git -C "$ROOT/base" fetch -q origin main
+git -C "$ROOT/base" reset -q --hard FETCH_HEAD
+cold_merger 'postgresql://fixture:fixture@127.0.0.1:1/fixture' || { cat "$ROOT/startup.log"; exit 1; }
+grep -q 'merger: resumed the saved state' "$ROOT/startup.log"
+grep -Fxq "$row" "$ROOT/queue.tsv"
+test ! -e "$ROOT/unexpected-psql"
+echo 'A cold merger restored returned reviews after ownership retirement with Postgres unavailable.'

@@ -1,13 +1,9 @@
 import OMAStatements.S_mo_296921
-import Mathlib
 
-namespace OMA.P296921
 
 open OMA.S_mo_296921
 
-theorem main : ∃ T : ℝ → ℝ, (∃ a u : ℝ, T (a * u) ≠ a * T u) ∧
-    ∀ N : ℝ, 0 < N → ∀ a u : ℝ, ∃ v : ℝ,
-      max ‖a * u - v‖ ‖a * T u - T v‖ ≤ N := by
+theorem OMA.solution : type_of% @OMA.S_mo_296921.main := by
   classical
   let T : ℝ → ℝ := fun x => if Irrational x then 0 else x
   refine ⟨T, ⟨Real.sqrt 2, 1, ?_⟩, ?_⟩
@@ -22,7 +18,3 @@ theorem main : ∃ T : ℝ → ℝ, (∃ a u : ℝ, T (a * u) ≠ a * T u) ∧
       have he : ‖a*u - (q : ℝ)‖ ≤ N := by
         rw [Real.norm_eq_abs, abs_le]; constructor <;> linarith
       exact ⟨q, max_le he (by simpa [T, h] using he)⟩
-
-end OMA.P296921
-
-theorem OMA.solution : type_of% @OMA.S_mo_296921.main := OMA.P296921.main
